@@ -7,7 +7,8 @@ services:
       - ./database/.env
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./database/schemas:/docker-entrypoint-initdb.d
+      - ./database/scripts:/docker-entrypoint-initdb.d
+      - ./database/data:/csv_data
     ports:
       - 5432:5432
     networks:
