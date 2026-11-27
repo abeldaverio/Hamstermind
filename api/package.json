@@ -13,7 +13,7 @@
     "start": "node dist/index.js",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
-    "codegen": "kysely-codegen --out-file src/db-types.ts"
+    "db:types": "kysely-codegen --out-file src/db-types.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

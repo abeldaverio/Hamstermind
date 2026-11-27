@@ -35,11 +35,34 @@ curl localhost:3000/health     # -> {"status":"ok"}
 | `npm start` | runs the compiled build |
 | `npm test` | `vitest run` |
 | `npm run typecheck` | `tsc --noEmit`, no output written |
-| `npm run codegen` | regenerates `src/db-types.ts` from the live database |
+| `npm run db:types` | regenerates `src/db-types.ts` from the live database |
 
-`npm run codegen` reads the **actual** database, so it needs the container up and
-the schema already applied. Re-run it after every schema change, otherwise the
-types silently describe the old tables (issue 2.5).
+`npm run db:types` reads the **actual** database, not the SQL files. The SQL is
+the source of truth for the schema, the TypeScript types are generated from it,
+never the other way round.
+
+### After any change to `database/scripts/00_schemas.sql`
+
+Three commands, in this order, every time:
+
+```bash
+docker compose down -v && docker compose up -d   # from the repository root
+cd api && npm run db:types
+git add database/scripts/00_schemas.sql api/src/db-types.ts
+```
+
+The reset is not optional. `kysely-codegen` introspects the running database, so
+against a volume that was never reset it happily regenerates the **old** schema
+— and nothing warns you. Stale generated types keep compiling for as long as you
+do not touch the columns that moved, which is exactly what makes the failure
+expensive.
+
+Commit the generated file. An empty diff after regenerating is the proof you are
+up to date.
+
+`src/db-types.assertions.ts` guards this: it holds compile-time assertions that
+fail the build if the generated types weaken (`rarity` degrading to `string`, the
+`password` column coming back). It has no runtime effect.
 
 ## Directory layout
 
