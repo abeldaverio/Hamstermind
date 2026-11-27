@@ -36,3 +36,19 @@ export const HamsterSchema = z
   .openapi('Hamster');
 
 export type Hamster = z.infer<typeof HamsterSchema>;
+
+/**
+ * The shared example card. Reused by every `example` in the spec and by the
+ * mock fixtures, so the two can never drift apart.
+ */
+export const HAMSTER_EXAMPLE: Hamster = {
+  id: '0f1d2c3b-4a59-4687-9c2d-1e0f8a7b6c5d',
+  name: 'Hamster IG d0baa5',
+  description: 'commission for a friend <3',
+  artist: '@almarts27',
+  image_url: 'https://scontent-icn2-1.cdninstagram.com/v/t51.29350-15/placeholder.jpg',
+  source_url: 'https://www.instagram.com/p/C0j4nQ-rx4e/',
+  rarity: 'ultra-rare',
+  likes: 1843,
+  tags: ['art', 'commission'],
+};

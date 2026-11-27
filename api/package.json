@@ -2,7 +2,7 @@
   "name": "hamstermind-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Hamstermind REST API \u2014 Hono + Kysely + PostgreSQL",
+  "description": "Hamstermind REST API — Hono + Kysely + PostgreSQL",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@hono/swagger-ui": "^0.6.2",
     "@hono/zod-openapi": "^1.6.3",
     "@node-rs/argon2": "^2.2.2",
     "hono": "^4.13.23",

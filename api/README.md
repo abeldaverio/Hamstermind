@@ -95,6 +95,64 @@ They are split on purpose: one tells you the process is alive, the other tells
 you the database is reachable. A single endpoint doing both cannot distinguish
 the two failures.
 
+## The contract
+
+`GET /openapi.json` serves the OpenAPI 3.1 document, `GET /docs` the Swagger UI
+to read it in. **12 operations over 10 paths** — `/me` carries `GET`, `PATCH`
+and `DELETE`.
+
+| Auth | Method | Path | operationId |
+|---|---|---|---|
+| public | `POST` | `/auth/register` | `registerUser` |
+| public | `POST` | `/auth/login` | `loginUser` |
+| bearer | `GET` | `/me` | `getMe` |
+| bearer | `PATCH` | `/me` | `updateMe` |
+| bearer | `DELETE` | `/me` | `deleteMe` |
+| bearer | `GET` | `/hamsters` | `listHamsters` |
+| bearer | `GET` | `/hamsters/{id}` | `getHamster` |
+| bearer | `GET` | `/me/collection` | `getCollection` |
+| bearer | `POST` | `/me/packs/open` | `openPack` |
+| bearer | `PUT` | `/me/showcase` | `replaceShowcase` |
+| bearer | `DELETE` | `/me/showcase/{position}` | `clearShowcaseSlot` |
+| public | `GET` | `/users/{pseudo}` | `getPublicProfile` |
+
+Use the `operationId` when talking about an endpoint — it is the shared name.
+
+Settled, and not to be changed without telling the other two:
+
+- **JSON fields are `snake_case`** (`pack_credit`, `next_pack_in_seconds`,
+  `image_url`, `was_new`, `total_owned`). Changing this after the Android data
+  classes are written means redoing that work.
+- **All dates are ISO 8601 UTC**: `2026-11-26T08:00:00Z`.
+- `GET /me` carries the **full** `completion`, with all four rarities, not just a
+  percentage.
+- `PUT /me/showcase` **replaces the whole showcase**. A position absent from the
+  array becomes empty. `DELETE /me/showcase/{position}` empties one slot; the
+  card stays in the collection.
+- `page_size` on `/hamsters` is capped at **100**, visible in the spec, so a
+  client cannot ask for all 288 cards with their tags at once.
+- `POST /me/packs/open` takes **no request body**.
+- Out of scope and deliberately absent: currency, trading, duelling.
+
+The routes are declared in the spec but have **no implementation yet** (issue
+3.4 is the contract, not the behaviour). Calling one returns `404 NOT_FOUND`
+until the mock (3.5) and then the real handlers land.
+
+### Review sign-off
+
+The spec costs two other people work once it changes, so it gets walked through
+together in `/docs` before anyone codes against it.
+
+| Member | Role | Agreed on | Date |
+|---|---|---|---|
+| | A — backend | ☐ | |
+| | B — Android, auth + packs | ☐ | |
+| | C — Android, inventory + profile | ☐ | |
+
+Points to confirm out loud, one by one: the `snake_case` field names, the full
+`completion` on `GET /me`, the replace-everything semantics of
+`PUT /me/showcase`, and the error codes with their statuses.
+
 ## Error format — frozen, read this before writing client code
 
 **Every** error from this API, at every status, has exactly this body:

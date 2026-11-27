@@ -1,7 +1,9 @@
+import { swaggerUI } from '@hono/swagger-ui';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'kysely';
 import { db } from './db.js';
 import { ApiError, errorBody } from './errors.js';
+import { ALL_ROUTES } from './routes/index.js';
 
 /**
  * Builds an app wired with the single error format.
@@ -55,6 +57,44 @@ export function createApp() {
       return c.json({ status: 'error', database: 'unreachable' }, 503);
     }
   });
+
+  // ── the contract ────────────────────────────────────────────────────────
+  //
+  // The security scheme is attached per route in the definitions, never here as
+  // a global: GET /users/{pseudo} is public, and a global scheme would make the
+  // generated client demand a token to view a public profile.
+  app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+  });
+
+  // Issue 3.4 declares the routes in the spec with NO implementation: this is
+  // the contract B and C code against. The mock handlers (3.5) and then the
+  // real ones (EPIC-4 to EPIC-7) replace this registration endpoint by
+  // endpoint. Until then, calling one of these paths returns 404 NOT_FOUND in
+  // the standard error shape.
+  for (const route of ALL_ROUTES) {
+    app.openAPIRegistry.registerPath(route);
+  }
+
+  app.doc31('/openapi.json', {
+    openapi: '3.1.0',
+    info: {
+      title: 'Hamstermind API',
+      version: '1.0.0',
+      description:
+        'Gacha collection of hamster memes by @almarts27. Rarity is derived from the real ' +
+        'Instagram like count of each post. All dates are ISO 8601 UTC. Every error, at every ' +
+        'status, is { code, message } — see the Error component.',
+    },
+    servers: [
+      { url: 'http://localhost:3000', description: 'local' },
+      { url: 'http://10.0.2.2:3000', description: 'from the Android emulator (not localhost)' },
+    ],
+  });
+
+  app.get('/docs', swaggerUI({ url: '/openapi.json' }));
 
   return app;
 }
