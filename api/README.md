@@ -95,6 +95,61 @@ They are split on purpose: one tells you the process is alive, the other tells
 you the database is reachable. A single endpoint doing both cannot distinguish
 the two failures.
 
+## Error format — frozen, read this before writing client code
+
+**Every** error from this API, at every status, has exactly this body:
+
+```json
+{ "code": "NO_PACK_AVAILABLE", "message": "No booster credit available yet." }
+```
+
+Two keys. No `details`, no `issues` array, no stack trace, ever. Validation
+failures, business errors, unknown routes and 500s all come out this way, so the
+Android mapping is written once.
+
+| Code | Status | When |
+|---|---|---|
+| `EMAIL_TAKEN` | 409 | registering with a known email |
+| `PSEUDO_TAKEN` | 409 | registering or renaming to a taken pseudo |
+| `NO_PACK_AVAILABLE` | 409 | opening a pack with no credit |
+| `INVALID_CREDENTIALS` | 401 | wrong password **or** unknown email |
+| `VALIDATION_ERROR` | 422 | the request failed schema validation |
+| `CARD_NOT_OWNED` | 422 | showcasing a card you do not own |
+| `DUPLICATE_POSITION` | 422 | two slots on the same position |
+| `DUPLICATE_CARD` | 422 | the same card on two positions |
+| `NOT_FOUND` | 404 | unknown pseudo, unknown id, unknown route |
+| `INTERNAL_ERROR` | 500 | never thrown on purpose |
+
+`INVALID_CREDENTIALS` returns the **same message** for a wrong password and an
+unknown email. A different message would tell an attacker which accounts exist.
+
+`INTERNAL_ERROR` is in the list because an exhaustive `when` on the Kotlin side
+needs a branch for it, and because the 500 handler answers in this same shape.
+The exception's own message is never forwarded: a Postgres error carries the SQL
+and sometimes the values.
+
+Adding a code is a contract change: `PLAN.md` section 5 first, then
+`src/errors.ts`. The list is a frozen union, so an unknown code does not compile.
+
+## Shared schemas
+
+One definition per entity, reused by every endpoint through `$ref` in the
+OpenAPI document rather than copied inline.
+
+| Module | Exports |
+|---|---|
+| `src/schemas/hamster.ts` | `RaritySchema`, `HamsterSchema` |
+| `src/schemas/user.ts` | `PublicUserSchema`, `CompletionSchema`, `AuthResponseSchema` |
+| `src/schemas/showcase.ts` | `ShowcaseSlotInputSchema`, `ShowcaseSlotSchema`, `ShowcaseSchema` |
+
+Column renames to know: `hamsters.url` → `image_url`, `hamsters.source` →
+`source_url`. The CDN URL **is** exposed — we store no copy of the images, the
+app loads them from Instagram directly, and a 403 on one means the dataset needs
+refreshing, not that the app is broken.
+
+`HamsterSchema.likes` is nullable and `CompletionSchema.by_rarity` always carries
+all four rarities, even at zero.
+
 ## Directory layout
 
 Settled in issue 3.1 so that each new file does not reopen the discussion.
