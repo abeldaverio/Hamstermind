@@ -153,6 +153,66 @@ Points to confirm out loud, one by one: the `snake_case` field names, the full
 `completion` on `GET /me`, the replace-everything semantics of
 `PUT /me/showcase`, and the error codes with their statuses.
 
+## Mock mode — start here if you are on Android
+
+```bash
+cd api && MOCK=1 npm run dev
+```
+
+**No database needed.** Postgres is never queried in mock mode, so you can work
+on a machine where `docker compose up` was never run. From the emulator the base
+URL is **`http://10.0.2.2:3000`**, never `localhost:3000` — `localhost` on the
+emulator is the emulator itself.
+
+Chosen over Prism and msw: Prism means a second process and a second dependency
+for stateless responses, msw lives in the browser and is no use on Android.
+Hono handlers returning fixtures give one process, one URL, the same zod schemas
+validating the mock's own responses, and a gradual switchover — each endpoint
+moves from fixture to real handler without you changing anything.
+
+**Every mock response is validated against the route's own schema before it is
+sent.** A mock drifted from the spec is worse than no mock, so it fails loudly
+on the server instead of quietly lying to you.
+
+### Triggers
+
+Nothing is random. Every case you need to build a screen for is reachable on
+demand:
+
+| Call | Result |
+|---|---|
+| `POST /auth/login`, password `password` | 200 + a really signed JWT |
+| `POST /auth/login`, any other password | 401 `INVALID_CREDENTIALS` |
+| `POST /auth/register`, `email: "taken@example.com"` | 409 `EMAIL_TAKEN` |
+| `POST /auth/register`, `pseudo: "taken"` | 409 `PSEUDO_TAKEN` |
+| `POST /me/packs/open` | 200 four times, then 409 `NO_PACK_AVAILABLE` |
+| `PUT /me/showcase`, same position twice | 422 `DUPLICATE_POSITION` |
+| `PUT /me/showcase`, same card twice | 422 `DUPLICATE_CARD` |
+| `PUT /me/showcase`, an unowned card | 422 `CARD_NOT_OWNED` |
+| `DELETE /me/showcase/{position}` on an empty slot | 404 `NOT_FOUND` |
+| `GET /users/nobody` | 404 `NOT_FOUND` |
+| `GET /hamsters?page_size=1000` | 422 `VALIDATION_ERROR` |
+| `PATCH /me` or `DELETE /me`, wrong password | 401 `INVALID_CREDENTIALS` |
+
+The pack counter lives in memory for the life of the process: restart the server
+to get your four openings back.
+
+**The token is really signed** with `JWT_SECRET`, not a dummy string, so you can
+exercise your interceptor and your token storage with no special case — and the
+same token will pass the real middleware.
+
+### The fixtures are deliberately awkward
+
+10 cards covering all four rarities, a collection with a card owned 7 times, a
+showcase with 4 of the 9 slots filled. And on purpose: one description of over
+400 characters, one name of 60 characters, accented characters, one `likes:
+null`, one card with no tags. A tidy fixture hides the text overflow until the
+week of the demo.
+
+`image_url` points at `picsum.photos`, not Instagram: the real CDN URLs are
+signed and the ones in the repository have already expired, and you need images
+that actually load to test Coil.
+
 ## Error format — frozen, read this before writing client code
 
 **Every** error from this API, at every status, has exactly this body:

@@ -3,6 +3,8 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'kysely';
 import { db } from './db.js';
 import { ApiError, errorBody } from './errors.js';
+import { env } from './env.js';
+import { mountMock } from './mock/handlers.js';
 import { ALL_ROUTES } from './routes/index.js';
 
 /**
@@ -11,7 +13,13 @@ import { ALL_ROUTES } from './routes/index.js';
  * Exported as a factory rather than a ready-made instance so the tests can
  * mount throwaway routes on an app that behaves exactly like the real one.
  */
-export function createApp() {
+export type CreateAppOptions = {
+  /** Serve fixtures instead of reaching Postgres. Defaults to env.MOCK. */
+  mock?: boolean;
+};
+
+export function createApp(options: CreateAppOptions = {}) {
+  const mock = options.mock ?? env.MOCK;
   const app = new OpenAPIHono({
     /**
      * Without this hook, @hono/zod-openapi answers validation failures in its
@@ -69,13 +77,21 @@ export function createApp() {
     bearerFormat: 'JWT',
   });
 
-  // Issue 3.4 declares the routes in the spec with NO implementation: this is
-  // the contract B and C code against. The mock handlers (3.5) and then the
-  // real ones (EPIC-4 to EPIC-7) replace this registration endpoint by
-  // endpoint. Until then, calling one of these paths returns 404 NOT_FOUND in
-  // the standard error shape.
-  for (const route of ALL_ROUTES) {
-    app.openAPIRegistry.registerPath(route);
+  if (mock) {
+    // app.openapi() registers each path in the document itself, so the explicit
+    // registration below must not also run or every path would be declared twice.
+    console.warn(
+      '⚠️  MOCK MODE: serving fixtures. Postgres is never queried. Do not read anything into the data.',
+    );
+    mountMock(app);
+  } else {
+    // Issue 3.4 declares the routes in the spec with NO implementation: this is
+    // the contract B and C code against. The real handlers (EPIC-4 to EPIC-7)
+    // replace this registration endpoint by endpoint. Until then, calling one of
+    // these paths returns 404 NOT_FOUND in the standard error shape.
+    for (const route of ALL_ROUTES) {
+      app.openAPIRegistry.registerPath(route);
+    }
   }
 
   app.doc31('/openapi.json', {

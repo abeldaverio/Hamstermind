@@ -23,7 +23,19 @@ export const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
 
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-});
+
+  // MOCK=1 serves fixtures instead of touching Postgres, so B and C can work
+  // while the real handlers are still being written.
+  MOCK: z
+    .string()
+    .optional()
+    .transform((v) => v === '1' || v === 'true'),
+})
+  // Impossible to enable by accident in production.
+  .refine((e) => !(e.NODE_ENV === 'production' && e.MOCK), {
+    message: 'MOCK cannot be enabled when NODE_ENV=production',
+    path: ['MOCK'],
+  });
 
 export type Env = z.infer<typeof EnvSchema>;
 
