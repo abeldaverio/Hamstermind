@@ -3,8 +3,8 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 /**
  * The frozen list of error codes. B (issue 4.4) maps these to Kotlin types and
- * C reuses that mapping, so adding one is a contract change: PLAN.md section 5
- * first, then here.
+ * C reuses that mapping, so adding one is a contract change: agree it with the
+ * team first, then add it here.
  *
  * INTERNAL_ERROR is the only one never thrown on purpose. It exists because the
  * 500 handler has to answer in this same shape, and because an exhaustive

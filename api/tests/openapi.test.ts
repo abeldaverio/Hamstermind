@@ -39,7 +39,7 @@ describe('the frozen OpenAPI contract', () => {
     expect(spec.openapi).toBe('3.1.0');
   });
 
-  it('declares exactly the 12 endpoints of PLAN.md section 5', () => {
+  it('declares exactly the 12 endpoints of the frozen contract', () => {
     const declared = operations()
       .map(([path, method]) => `${method.toUpperCase()} ${path}`)
       .sort();

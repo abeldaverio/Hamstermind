@@ -10,8 +10,7 @@ export const RaritySchema = z
  * Column translation: `hamsters.url` -> `image_url`, `hamsters.source` ->
  * `source_url`. The CDN URL IS exposed: we deliberately store no local copy of
  * the images, the app loads them straight from Instagram, and the URLs are
- * refreshed by re-running the dataset script when they expire (~4 days,
- * PLAN.md section 10).
+ * refreshed by re-running the dataset script when they expire (~4 days).
  */
 export const HamsterSchema = z
   .object({

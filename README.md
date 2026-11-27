@@ -178,5 +178,4 @@ shortcode, so a re-run never orphans anyone's collection.
 - The ticket is the spec. Acceptance criteria are meant to be checked off, not
   skimmed
 - Changing the API contract costs the other two people work: it goes through
-  `PLAN.md` section 5 first, then the spec in `api/src/routes/`, then a word to
-  the team
+  the spec in `api/src/routes/` first, then a word to the team

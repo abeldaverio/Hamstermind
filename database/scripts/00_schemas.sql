@@ -117,6 +117,6 @@ CREATE TABLE "showcase_slot" (
     -- DECISION (issue 2.3): the same card cannot occupy two positions. Without
     -- this, the optimal showcase under the score of issue 7.2 is nine copies of
     -- your best legendary, which empties the feature of its point. The API
-    -- answers DUPLICATE_CARD (PLAN.md section 5).
+    -- answers DUPLICATE_CARD.
     CONSTRAINT "showcase_slot_unique_card" UNIQUE ("user_id", "hamster_id")
 );

@@ -7,7 +7,7 @@ import { clearShowcaseSlotRoute, replaceShowcaseRoute } from './showcase.js';
 import { getPublicProfileRoute } from './users.js';
 
 /**
- * The 12 endpoints of PLAN.md section 5, in contract order.
+ * The 12 endpoints of the frozen contract, in contract order.
  *
  * Nothing else belongs here: no currency, no trading, no duelling. Those are
  * out of scope and must not appear in the spec, or B and C will build screens

@@ -246,7 +246,7 @@ needs a branch for it, and because the 500 handler answers in this same shape.
 The exception's own message is never forwarded: a Postgres error carries the SQL
 and sometimes the values.
 
-Adding a code is a contract change: `PLAN.md` section 5 first, then
+Adding a code is a contract change: agree it with the other two first, then
 `src/errors.ts`. The list is a frozen union, so an unknown code does not compile.
 
 ## Shared schemas
