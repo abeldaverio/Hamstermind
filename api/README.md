@@ -66,7 +66,7 @@ fail the build if the generated types weaken (`rarity` degrading to `string`, th
 
 ## Environment
 
-Five variables, validated once at startup by `src/env.ts`.
+Six variables, validated once at startup by `src/env.ts`.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -75,6 +75,7 @@ Five variables, validated once at startup by `src/env.ts`.
 | `PACK_INTERVAL_MS` | `600000` | 10 min in game, `30000` for the demo |
 | `PORT` | `3000` | |
 | `NODE_ENV` | `development` | `test` stops the server from binding a port |
+| `MOCK` | unset | `1` serves fixtures. Refused when `NODE_ENV=production` |
 
 **The server refuses to start on an invalid environment.** It prints which
 variables are wrong and exits 1 — it never listens in a degraded state. Signing
@@ -83,6 +84,69 @@ in" much later, far from the cause.
 
 `npm run dev` and `npm start` load `.env` through Node's own
 `--env-file-if-exists`, so no dotenv dependency.
+
+## Running in Docker
+
+From the repository root, one command brings up Postgres **and** the API:
+
+```bash
+docker compose up -d        # db, then api once db is healthy
+curl localhost:3000/health
+```
+
+`JWT_SECRET` is read from `api/.env`, which Compose loads with
+`required: false`. Without that file the `api` container exits 1 naming the
+missing variable rather than starting in a broken state — so the first run is
+still `cp .env.example .env`.
+
+`DATABASE_URL`, `NODE_ENV` and `PORT` are set in `docker-compose.yaml` and
+**override** `api/.env` on purpose: your file says `localhost:5432`, and
+`localhost` inside a container is the container itself. In Compose the database
+is `db:5432`.
+
+| | `npm run dev` | `docker compose up` |
+|---|---|---|
+| Reloads on save | yes | no, rebuild with `--build` |
+| `DATABASE_URL` host | `localhost:5432` | `db:5432` |
+| Needs Node 22 locally | yes | no |
+| Waits for Postgres | no | yes, `condition: service_healthy` |
+
+Use `npm run dev` to write backend code, `docker compose up` to hand someone a
+working backend.
+
+Two things to know:
+
+- The image is **`node:22`, not `node:22-alpine`**. `@node-rs/argon2` is a
+  native module and its prebuilt binary does not load on musl — and it fails on
+  the *first hash*, so on the first registration, not at build time.
+- `api` declares `restart: unless-stopped`. A configuration error therefore
+  **restart-loops**: the container exits 1, comes back, exits 1. The message is
+  in `docker compose logs api`, repeated. That is the trade for a container that
+  survives a reboot before the demo.
+
+### From the Android emulator
+
+The emulator has its **own** `localhost` — the virtual phone's, not your
+machine's. The host is reachable at **`10.0.2.2`**:
+
+```kotlin
+const val BASE_URL = "http://10.0.2.2:3000/"   // the trailing / is required
+```
+
+On a **physical device over Wi-Fi** it is your machine's local IP instead
+(`ip addr`), and port 3000 has to be open in the firewall — on Fedora:
+
+```bash
+sudo firewall-cmd --add-port=3000/tcp          # add --permanent to keep it
+```
+
+Android also **blocks cleartext HTTP** since API 28, with no explicit message.
+`android/app/src/main/res/xml/network_security_config.xml` has to allow
+cleartext for `10.0.2.2`, referenced from the manifest (issue 4.4).
+
+If `docker compose up` fails on port 5432, it is a local Postgres already
+holding it. Stop it, or drop the `ports` mapping of `db` — nothing outside the
+`backend` network needs it except the `scrapping/` scripts.
 
 ## Health endpoints
 
@@ -94,6 +158,75 @@ in" much later, far from the cause.
 They are split on purpose: one tells you the process is alive, the other tells
 you the database is reachable. A single endpoint doing both cannot distinguish
 the two failures.
+
+## Authentication
+
+A bearer JWT, HS256, signed with `JWT_SECRET`. `src/middleware/auth.ts` verifies
+it; `src/auth/token.ts` signs and reads it.
+
+```
+Authorization: Bearer <token>
+```
+
+The scheme is matched **case-insensitively** (`bearer abc` works): RFC 7235 says
+it is, and rejecting it would be a 401 that no client log explains.
+
+### The payload, and nothing else
+
+```json
+{ "sub": "<user id>", "pseudo": "gauthier", "iat": 1764200000, "exp": 1766792000 }
+```
+
+Four claims. **No email, no `pack_credit`, no role.** A JWT is readable by
+anyone holding it — it is signed, not encrypted — and a mutable value baked into
+a token is wrong the moment after it is signed.
+
+**Lifetime: 30 days.** There is no refresh token in scope, and making a player
+log in again every week on a school project is pure friction. A token expiring
+mid-session is handled on the app side (issue 4.8). Changing `JWT_SECRET`
+invalidates every token already issued.
+
+### Public routes — the allowlist
+
+| Method | Path |
+|---|---|
+| `POST` | `/auth/register` |
+| `POST` | `/auth/login` |
+| `GET` | `/users/{pseudo}` |
+| `GET` | `/health`, `/health/db` |
+| `GET` | `/openapi.json`, `/docs` |
+
+**Everything else needs a token**, including routes added in a later epic: the
+middleware is registered on `'*'` before any route, so a new endpoint is
+protected from the moment it is mounted. Listing the protected prefixes instead
+would make every new route public until someone remembered to add it — and an
+endpoint that reads a user id from the request body lets anyone open anyone
+else's packs.
+
+The method is part of the rule: `POST /auth/login` is public, `GET /auth/login`
+is not.
+
+### What a failure looks like
+
+Every case — no header, a malformed header, a bad signature, an expired token, a
+token signed with another secret — is the same answer:
+
+```
+401 {"code":"INVALID_CREDENTIALS","message":"Invalid or expired token."}
+```
+
+**Nothing in this API ever returns 403.** There are no roles and no permissions,
+so a 403 branch on the Android side would be dead code. One branch, on 401: drop
+the stored token and go back to the login screen.
+
+A jose rejection is never allowed to escape. It would reach `app.onError` and
+come out as a 500, and the app would show a server outage where it should show
+"please log in again".
+
+> An **unknown path without a token answers 401, not 404** — the middleware runs
+> before routing resolves. With a valid token the same path answers
+> `404 NOT_FOUND` as documented. Worth knowing when a typo'd URL gives you an
+> unexpected 401.
 
 ## The contract
 
@@ -117,6 +250,8 @@ and `DELETE`.
 | public | `GET` | `/users/{pseudo}` | `getPublicProfile` |
 
 Use the `operationId` when talking about an endpoint — it is the shared name.
+The **Auth** column is enforced by the middleware, not just documentation: the
+10 `bearer` rows answer 401 without a valid token.
 
 Settled, and not to be changed without telling the other two:
 
@@ -198,8 +333,14 @@ The pack counter lives in memory for the life of the process: restart the server
 to get your four openings back.
 
 **The token is really signed** with `JWT_SECRET`, not a dummy string, so you can
-exercise your interceptor and your token storage with no special case — and the
-same token will pass the real middleware.
+exercise your interceptor and your token storage with no special case. It goes
+through the same `signToken` as the real API, so the mock cannot drift from the
+middleware that validates it.
+
+**The mock sits behind that middleware.** The 10 protected endpoints answer 401
+in mock mode too, so the flow is the real one: register or log in, store the
+token, send it on everything else. `GET /me` with no header is a 401, not a
+fixture.
 
 ### The fixtures are deliberately awkward
 
@@ -281,13 +422,15 @@ api/
     db-types.ts         GENERATED by kysely-codegen — do not edit
     schemas/            shared zod schemas                   (3.3)
     errors.ts           error codes + normalised helper      (3.3)
-    middleware/auth.ts  JWT verification                     (3.6)
+    auth/token.ts       signToken / verifyToken              (3.6)
+    middleware/auth.ts  JWT verification + public allowlist  (3.6)
     routes/
       auth.ts  me.ts  hamsters.ts  collection.ts
       packs.ts  showcase.ts  users.ts
     mock/               fixtures + mock handlers             (3.5)
   tests/
-  Dockerfile                                                 (3.7)
+  Dockerfile            multi-stage, node:22                 (3.7)
+  .dockerignore
 ```
 
 ## Two constraints to know

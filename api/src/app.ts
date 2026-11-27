@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { db } from './db.js';
 import { ApiError, errorBody } from './errors.js';
 import { env } from './env.js';
+import { auth, type AppEnv } from './middleware/auth.js';
 import { mountMock } from './mock/handlers.js';
 import { ALL_ROUTES } from './routes/index.js';
 
@@ -20,7 +21,7 @@ export type CreateAppOptions = {
 
 export function createApp(options: CreateAppOptions = {}) {
   const mock = options.mock ?? env.MOCK;
-  const app = new OpenAPIHono({
+  const app = new OpenAPIHono<AppEnv>({
     /**
      * Without this hook, @hono/zod-openapi answers validation failures in its
      * own shape, and the API ends up with two error formats: the normalised one
@@ -50,6 +51,18 @@ export function createApp(options: CreateAppOptions = {}) {
     console.error('unhandled error:', err);
     return c.json(errorBody('INTERNAL_ERROR'), 500);
   });
+
+  // ── authentication ──────────────────────────────────────────────────────
+  //
+  // Registered on '*' BEFORE every route, so anything mounted later is
+  // protected by default and the public routes are the explicit exception
+  // (src/middleware/auth.ts). The mock is no exception: B has to exercise the
+  // interceptor against it, and the token the mock hands out is really signed.
+  //
+  // Consequence worth knowing: an unknown path requested WITHOUT a token
+  // answers 401, not 404, because the middleware runs before routing resolves.
+  // With a valid token the same path answers 404 NOT_FOUND as documented.
+  app.use('*', auth);
 
   // Liveness: touches nothing, so it answers even with Postgres down. This is
   // what tells "the API is up" apart from "the API cannot reach the database".

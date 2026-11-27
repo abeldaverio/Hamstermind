@@ -1,6 +1,5 @@
-import { SignJWT } from 'jose';
 import { apiError } from '../errors.js';
-import { env } from '../env.js';
+import { signToken } from '../auth/token.js';
 import type { App } from '../app.js';
 import {
   CollectionSchema,
@@ -49,19 +48,16 @@ function checked<T extends z.ZodType>(schema: T, payload: unknown): z.infer<T> {
   return result.data as z.infer<T>;
 }
 
-const secret = new TextEncoder().encode(env.JWT_SECRET);
-
 /**
  * A really signed token, not a dummy string: B has to be able to exercise his
- * interceptor and his token storage with no special case, and this token also
- * has to pass the real middleware of issue 3.6.
+ * interceptor and his token storage with no special case.
+ *
+ * It goes through the real `signToken` of issue 3.6 rather than signing its own
+ * payload, so the mock cannot drift from the middleware that validates it. The
+ * mock's own protected endpoints are behind that middleware too.
  */
 async function mockToken(): Promise<string> {
-  return new SignJWT({ sub: MOCK_USER.id })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('7d')
-    .sign(secret);
+  return signToken({ id: MOCK_USER.id, pseudo: MOCK_USER.pseudo });
 }
 
 /**

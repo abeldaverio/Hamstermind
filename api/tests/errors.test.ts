@@ -1,9 +1,28 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { signToken } from '../src/auth/token.js';
 import { ERROR_CODES, ERROR_STATUS, ErrorSchema, apiError } from '../src/errors.js';
 
-/** An app with throwaway routes, wired exactly like the real one. */
+/**
+ * Wired exactly like the real app, which since 3.6 means behind the JWT
+ * middleware: these throwaway routes are not on the public allowlist, so every
+ * request here carries a token. Without one the suite would be testing the 401
+ * of the middleware instead of the error format.
+ */
+const TOKEN = await signToken({
+  id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+  pseudo: 'gauthier',
+});
+
+const authed = (init: RequestInit = {}): RequestInit => ({
+  ...init,
+  headers: {
+    ...(init.headers as Record<string, string> | undefined),
+    authorization: `Bearer ${TOKEN}`,
+  },
+});
+
 function fixture() {
   const app = createApp();
 
@@ -40,7 +59,9 @@ function fixture() {
     throw apiError('CARD_NOT_OWNED');
   });
 
-  return app;
+  return {
+    request: (path: string, init: RequestInit = {}) => app.request(path, authed(init)),
+  };
 }
 
 describe('error format', () => {

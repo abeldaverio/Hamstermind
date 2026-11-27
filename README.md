@@ -8,7 +8,7 @@ Android app in Kotlin/Compose, REST API in TypeScript, PostgreSQL. Course
 project for ADMD, Chung-Ang University.
 
 - **[`api/README.md`](api/README.md)** — the API: contract, error format, mock mode
-- the **GitHub issues** of this repository hold the backlog: 8 epics, 59 tickets
+- the **GitHub issues** of this repository hold the backlog: 8 epics, 60 tickets
 - the live API contract is served on `/docs` once the server is up
 
 ## Prerequisites
@@ -24,15 +24,21 @@ project for ADMD, Chung-Ang University.
 ```bash
 git clone <repo> && cd Hamstermind
 
-# 1. the database
 cp database/.env.example database/.env
-docker compose up -d
+cp api/.env.example api/.env
 
-# 2. the API
-cd api
-cp .env.example .env
-npm install
-npm run dev
+docker compose up -d        # postgres, then the API once postgres is healthy
+```
+
+That is the whole backend. `JWT_SECRET` comes from `api/.env`, so the copy is
+not optional: without it the `api` container exits 1 naming the variable.
+
+**To write backend code**, run the API from your machine instead — it reloads on
+save, where the container needs a rebuild:
+
+```bash
+docker compose up -d db     # postgres only
+cd api && npm install && npm run dev
 ```
 
 Check it:
@@ -87,6 +93,7 @@ docker compose up --force-recreate   # no
 **Only this does**, because it deletes the volume:
 
 ```bash
+./scripts/db-reset.sh            # or, by hand:
 docker compose down -v && docker compose up -d
 ```
 
@@ -101,12 +108,50 @@ docker compose down -v && docker compose up -d
 `docker-compose.yaml` declares `restart: always`, so a `docker stop` on the
 container brings it straight back. Only ever use the `docker compose` commands.
 
+## Resetting the database
+
+`scripts/db-reset.sh` is **the** way to start over. It is the sequence above
+plus the two steps everybody forgets:
+
+```bash
+./scripts/db-reset.sh          # asks for confirmation
+./scripts/db-reset.sh --yes    # for scripts
+```
+
+```
+1/4 removing the containers and the volume
+2/4 starting postgres
+3/4 waiting for the schema and the seed (up to 120s)
+4/4 verifying
+
+OK — 8 tables, 450 cards (226/135/67/22)
+```
+
+> **It destroys everything entered by hand**, the card tagging included, which
+> lives only in the database. That is what the confirmation prompt is for.
+> Export before you reset.
+
+What it does that a hand-typed `down -v && up -d` does not:
+
+- it **waits for the load to actually finish**. `docker compose ps` reports the
+  container up long before `initdb`, `00_schemas.sql` and the `COPY` are done,
+  and `pg_isready` answers OK too early as well — postgres runs a temporary
+  internal server to execute the init scripts. The script waits on
+  `SELECT count(*) FROM "hamsters"` succeeding instead
+- it refuses to run without `database/.env`, before destroying anything
+- it fails loudly on **0 cards loaded** and on a missing table, instead of
+  printing OK over a broken database
+- exit code 0 on success, non-zero on any failure — usable from another script
+
+`EXPECTED_CARDS=288 ./scripts/db-reset.sh` overrides the expected count; a
+mismatch is a warning, zero is an error.
+
 ## After changing the schema
 
 Three commands, in this order, every time:
 
 ```bash
-docker compose down -v && docker compose up -d   # replay 00_schemas.sql
+./scripts/db-reset.sh --yes                      # replay 00_schemas.sql
 cd api && npm run db:types                       # regenerate the TS types
 git add database/scripts/00_schemas.sql api/src/db-types.ts
 ```
@@ -145,6 +190,12 @@ npm run db:types   # regenerate the types from the database
 The server **refuses to start** on an invalid environment and tells you which
 variable is wrong. `JWT_SECRET` needs 32 characters minimum.
 
+Every endpoint except `/auth/register`, `/auth/login`, `GET /users/{pseudo}` and
+the health and docs routes needs `Authorization: Bearer <token>`, and answers
+401 without one — in mock mode too. The payload, the 30-day lifetime and the
+full allowlist are in
+[`api/README.md`](api/README.md#authentication).
+
 ## Python tooling
 
 ```bash
@@ -174,7 +225,9 @@ shortcode, so a re-run never orphans anyone's collection.
 
 - **[Conventional Commits](https://www.conventionalcommits.org/)**:
   `feat(api): ...`, `fix(db): ...`, `docs: ...`, `chore: ...`
-- **One branch and one commit per ticket**, with `Closes #<n>` in the message
+- **Subject line only**, no body and no trailer:
+  `<type>(<scope>): <imperative, lowercase, no period>`
+- **One commit per ticket** as a rule, and one branch per phase
 - The ticket is the spec. Acceptance criteria are meant to be checked off, not
   skimmed
 - Changing the API contract costs the other two people work: it goes through

@@ -1,9 +1,10 @@
 import { jwtVerify } from 'jose';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { signToken } from '../src/auth/token.js';
 import { ErrorSchema } from '../src/errors.js';
 import { resetMockState } from '../src/mock/handlers.js';
-import { MOCK_HAMSTERS } from '../src/mock/fixtures.js';
+import { MOCK_HAMSTERS, MOCK_USER } from '../src/mock/fixtures.js';
 import {
   CollectionSchema,
   HamsterListSchema,
@@ -14,7 +15,25 @@ import { MeSchema } from '../src/schemas/me.js';
 import { PublicProfileSchema, ShowcaseSchema } from '../src/schemas/showcase.js';
 import { AuthResponseSchema } from '../src/schemas/user.js';
 
-const app = () => createApp({ mock: true });
+/**
+ * The mock sits behind the real JWT middleware of 3.6, so every request carries
+ * a token — exactly what B's interceptor does. Public routes ignore the header.
+ */
+const TOKEN = await signToken({ id: MOCK_USER.id, pseudo: MOCK_USER.pseudo });
+
+const authed = (init: RequestInit = {}): RequestInit => ({
+  ...init,
+  headers: {
+    ...(init.headers as Record<string, string> | undefined),
+    authorization: `Bearer ${TOKEN}`,
+  },
+});
+
+const app = () => {
+  const a = createApp({ mock: true });
+  return { request: (path: string, init: RequestInit = {}) => a.request(path, authed(init)) };
+};
+
 const json = (body: unknown) => ({
   method: 'POST',
   headers: { 'content-type': 'application/json' },
