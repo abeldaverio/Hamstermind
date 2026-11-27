@@ -3,8 +3,8 @@
 REST API for the Hamstermind Android app. Hono + Kysely + PostgreSQL, TypeScript
 in strict mode.
 
-The design, the v2 schema and the 12-endpoint contract live in [`../PLAN.md`](../PLAN.md).
-The ticket backlog is in [`../issues/`](../issues/).
+The 12-endpoint contract is served live on `/docs` once the server is running.
+The ticket backlog lives in this repository's GitHub issues.
 
 ## Getting started
 

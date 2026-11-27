@@ -7,9 +7,9 @@ derived from the real number of likes on its Instagram post.
 Android app in Kotlin/Compose, REST API in TypeScript, PostgreSQL. Course
 project for ADMD, Chung-Ang University.
 
-- **[`PLAN.md`](PLAN.md)** — scope, stack, v2 schema, the 12-endpoint API contract
-- **[`issues/`](issues/)** — the backlog: 8 epics, 59 tickets
 - **[`api/README.md`](api/README.md)** — the API: contract, error format, mock mode
+- the **GitHub issues** of this repository hold the backlog: 8 epics, 59 tickets
+- the live API contract is served on `/docs` once the server is up
 
 ## Prerequisites
 
