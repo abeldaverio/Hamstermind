@@ -2,15 +2,15 @@
   "name": "hamstermind-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Hamstermind REST API — Hono + Kysely + PostgreSQL",
+  "description": "Hamstermind REST API \u2014 Hono + Kysely + PostgreSQL",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "node --env-file-if-exists=.env dist/index.js",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "db:types": "kysely-codegen --out-file src/db-types.ts"

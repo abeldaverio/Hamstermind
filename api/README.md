@@ -64,6 +64,37 @@ up to date.
 fail the build if the generated types weaken (`rarity` degrading to `string`, the
 `password` column coming back). It has no runtime effect.
 
+## Environment
+
+Five variables, validated once at startup by `src/env.ts`.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `DATABASE_URL` | — | `localhost:5432` from your machine, `db:5432` from a container |
+| `JWT_SECRET` | — | **32 characters minimum** |
+| `PACK_INTERVAL_MS` | `600000` | 10 min in game, `30000` for the demo |
+| `PORT` | `3000` | |
+| `NODE_ENV` | `development` | `test` stops the server from binding a port |
+
+**The server refuses to start on an invalid environment.** It prints which
+variables are wrong and exits 1 — it never listens in a degraded state. Signing
+JWTs with an `undefined` secret works fine and only surfaces as "nobody can log
+in" much later, far from the cause.
+
+`npm run dev` and `npm start` load `.env` through Node's own
+`--env-file-if-exists`, so no dotenv dependency.
+
+## Health endpoints
+
+| Endpoint | Meaning |
+|---|---|
+| `GET /health` | the API is up. Touches nothing, answers even with Postgres down |
+| `GET /health/db` | the pool actually reaches Postgres. 503 if not |
+
+They are split on purpose: one tells you the process is alive, the other tells
+you the database is reachable. A single endpoint doing both cannot distinguish
+the two failures.
+
 ## Directory layout
 
 Settled in issue 3.1 so that each new file does not reopen the discussion.
