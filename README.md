@@ -1,0 +1,182 @@
+# Hamstermind
+
+A gacha card-collecting game. The cards are hamster memes by
+**[@almarts27](https://www.instagram.com/almarts27/)**, and a card's rarity is
+derived from the real number of likes on its Instagram post.
+
+Android app in Kotlin/Compose, REST API in TypeScript, PostgreSQL. Course
+project for ADMD, Chung-Ang University.
+
+- **[`PLAN.md`](PLAN.md)** — scope, stack, v2 schema, the 12-endpoint API contract
+- **[`issues/`](issues/)** — the backlog: 8 epics, 59 tickets
+- **[`api/README.md`](api/README.md)** — the API: contract, error format, mock mode
+
+## Prerequisites
+
+| | Version | For |
+|---|---|---|
+| Docker + Compose | any recent | PostgreSQL |
+| Node | **22 LTS** | the API |
+| Python | 3.10+ | the `scrapping/` tooling |
+
+## Getting started
+
+```bash
+git clone <repo> && cd Hamstermind
+
+# 1. the database
+cp database/.env.example database/.env
+docker compose up -d
+
+# 2. the API
+cd api
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Check it:
+
+```bash
+curl localhost:3000/health      # {"status":"ok"}
+curl localhost:3000/health/db   # {"status":"ok","database":"reachable"}
+open http://localhost:3000/docs # the API contract, in Swagger UI
+```
+
+Check the database:
+
+```bash
+docker compose exec db psql -U root -d hamstermind_db -c '\dt'
+docker compose exec db psql -U root -d hamstermind_db -c 'select count(*) from "hamsters";'
+```
+
+### Working on Android? You do not need any of this
+
+```bash
+cd api && MOCK=1 npm run dev
+```
+
+Serves fixtures for the 12 endpoints without touching Postgres. From the
+emulator the base URL is **`http://10.0.2.2:3000`**, not `localhost:3000`.
+Triggers for every error case are listed in
+[`api/README.md`](api/README.md#mock-mode--start-here-if-you-are-on-android).
+
+## ⚠️ The trap that costs half a day
+
+**If a change to the SQL or the CSV seems to be ignored, it is because the
+volume already exists.**
+
+`docker-compose.yaml` mounts `./database/scripts` into
+`/docker-entrypoint-initdb.d`. The `postgres` image runs the contents of that
+folder **only once**, when it initialises an empty data directory. Once the
+`hamstermind_pgdata` volume exists, editing `00_schemas.sql`, `01_fill.sql` or
+`database/data/hamsters.csv` changes nothing at all.
+
+The symptom is the worst possible one: the database starts normally, with no
+error, holding the old content.
+
+**None of these replay the scripts:**
+
+```bash
+docker compose restart          # no
+docker compose down && up       # no — the volume survives
+docker compose up --build       # no
+docker compose up --force-recreate   # no
+```
+
+**Only this does**, because it deletes the volume:
+
+```bash
+docker compose down -v && docker compose up -d
+```
+
+> `docker compose down -v` **destroys everything entered by hand**, including
+> the card tagging, which lives only in the database. Export before you reset
+> (issue 1.2).
+>
+> Also: `docker volume rm pgdata` fails with "no such volume". Compose prefixes
+> it with the project name — it is `hamstermind_pgdata`. Just use
+> `docker compose down -v`.
+
+`docker-compose.yaml` declares `restart: always`, so a `docker stop` on the
+container brings it straight back. Only ever use the `docker compose` commands.
+
+## After changing the schema
+
+Three commands, in this order, every time:
+
+```bash
+docker compose down -v && docker compose up -d   # replay 00_schemas.sql
+cd api && npm run db:types                       # regenerate the TS types
+git add database/scripts/00_schemas.sql api/src/db-types.ts
+```
+
+The reset is not optional: `kysely-codegen` introspects the **running**
+database, so without it you regenerate the old schema and nothing warns you.
+The SQL is the source of truth; the TypeScript types are generated from it,
+never the other way round.
+
+Verify the result:
+
+```bash
+docker compose exec -T db psql -U root -d hamstermind_db < database/checks/check-schema.sql
+docker compose exec -T db psql -U root -d hamstermind_db < database/checks/check-constraints.sql
+```
+
+The first prints a PASS/FAIL table of the expected tables, columns, indexes and
+constraints. The second exercises the constraints for real — cascading account
+deletion, the showcase `CHECK`, duplicate pseudos — inside a transaction that it
+rolls back, so it is safe to run against data.
+
+These live in `database/checks/`, **not** in `database/scripts/`: anything in
+that folder gets executed at initialisation.
+
+## The API
+
+```bash
+cd api
+npm run dev        # tsx watch, reloads on save
+npm test           # vitest
+npm run typecheck  # tsc over src/ and tests/
+npm run build      # -> dist/
+npm run db:types   # regenerate the types from the database
+```
+
+The server **refuses to start** on an invalid environment and tells you which
+variable is wrong. `JWT_SECRET` needs 32 characters minimum.
+
+## Python tooling
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r scrapping/requirements.txt
+```
+
+| Script | What it does |
+|---|---|
+| `main.py` | the legacy scraper, superseded by `build_dataset.py` (issue 1.1) |
+| `add_rarity.py` | ranks by likes and assigns the four tiers |
+| `app.py` | Streamlit, bulk card deletion |
+| `app_modify_name_and_desc.py` | Streamlit, edit names and descriptions |
+
+> **`scrapping/init_db.py` has the credentials hardcoded**
+> (`hamstermind_db` / `root` / `root`). They must stay consistent with
+> `database/.env`, otherwise every script in the folder fails with
+> `password authentication failed for user "root"` — an error nobody traces back
+> to a `.env`.
+
+The images are **not stored**. Instagram's signed URLs live about four days; when
+the images go grey, re-run the dataset script to refresh the links. The cards
+themselves stay in the database, identified by a `uuid5` derived from the post
+shortcode, so a re-run never orphans anyone's collection.
+
+## Conventions
+
+- **[Conventional Commits](https://www.conventionalcommits.org/)**:
+  `feat(api): ...`, `fix(db): ...`, `docs: ...`, `chore: ...`
+- **One branch and one commit per ticket**, with `Closes #<n>` in the message
+- The ticket is the spec. Acceptance criteria are meant to be checked off, not
+  skimmed
+- Changing the API contract costs the other two people work: it goes through
+  `PLAN.md` section 5 first, then the spec in `api/src/routes/`, then a word to
+  the team
