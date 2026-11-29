@@ -30,7 +30,7 @@ EXAMPLE_FILE="database/.env.example"
 # contributed one card per image). It may drift slightly below 288 as the artist
 # deletes posts. A mismatch is a warning, not a failure — zero rows is the
 # failure.
-EXPECTED_CARDS="${EXPECTED_CARDS:-288}"
+EXPECTED_CARDS="${EXPECTED_CARDS:-280}"
 
 # The 8 tables of schema v2.
 EXPECTED_TABLES=(
