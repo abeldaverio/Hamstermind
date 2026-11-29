@@ -97,16 +97,98 @@ docker compose up --force-recreate   # no
 docker compose down -v && docker compose up -d
 ```
 
-> `docker compose down -v` **destroys everything entered by hand**, including
-> the card tagging, which lives only in the database. Export before you reset
-> (issue 1.2).
+> `docker compose down -v` **destroys everything entered by hand** — deleted
+> cards, renamed cards, edited descriptions — because all of it lives only in
+> the database until the seed CSV is re-exported. Export before you reset, see
+> [Using the database](#using-the-database).
 >
 > Also: `docker volume rm pgdata` fails with "no such volume". Compose prefixes
-> it with the project name — it is `hamstermind_pgdata`. Just use
-> `docker compose down -v`.
+> it with the project name, so it is `hamstermind-leo_pgdata` in a checkout
+> named `Hamstermind-leo`. Just use `docker compose down -v`.
 
 `docker-compose.yaml` declares `restart: always`, so a `docker stop` on the
 container brings it straight back. Only ever use the `docker compose` commands.
+
+## Using the database
+
+### Connecting
+
+```bash
+# a one-off query
+docker compose exec -T db psql -U root -d hamstermind_db -c 'SELECT count(*) FROM "hamsters";'
+
+# an interactive session
+docker compose exec db psql -U root -d hamstermind_db
+
+# from your own machine (the port is published), or from any other container on
+# the `backend` network, where the host is `db` and not `localhost`
+psql postgresql://root:root@localhost:5432/hamstermind_db
+```
+
+Table names are lowercase but `"user"` is a reserved word, so **quote it** —
+and quoting one table means quoting them all for consistency:
+`SELECT * FROM "user";`.
+
+### What is in it
+
+| Table | Holds |
+|---|---|
+| `hamsters` | the 280 cards: name, description, artist, image link, post link, rarity, likes |
+| `user` | accounts — `pseudo`, `email`, `password_hash` (argon2) |
+| `collection` | who owns which card, and how many copies (`amount`) |
+| `pack_opening` / `pack_opening_card` | the history of booster draws |
+| `showcase_slot` | each player's 3×3 showcase, 9 rows per user |
+| `tag` / `hamster_tag` | **empty by design** — tags are out of scope |
+
+```sql
+SELECT rarity, count(*) FROM "hamsters" GROUP BY rarity ORDER BY rarity;
+SELECT count(*) FROM "hamsters" WHERE likes IS NULL;      -- 280: needs a login
+SELECT source, count(*) FROM "hamsters"                   -- must return 0 rows
+  GROUP BY source HAVING count(*) > 1;
+```
+
+### ⚠️ The database is disposable — the CSV is the data
+
+`database/data/hamsters.csv` is what `01_fill.sql` loads, and
+`scripts/db-reset.sh` reloads it from scratch. So **anything you change in the
+database is temporary** until you export it. Delete a card, reset, and it comes
+straight back.
+
+Three steps make a change permanent:
+
+```bash
+# 1. change the data — the Streamlit apps, or plain SQL
+
+# 2. export the table over the seed file
+docker compose exec -T db psql -U root -d hamstermind_db \
+  -c "COPY (SELECT id,name,description,artist,url,source,rarity FROM \"hamsters\" ORDER BY id)
+      TO STDOUT WITH CSV HEADER" > database/data/hamsters.csv
+
+# 3. commit it, so no teammate repeats the work
+git add database/data/hamsters.csv scripts/db-reset.sh && git commit -m "chore(data): ..."
+```
+
+`scrapping/app.py` has a **📤 Export seed CSV** button that does step 2 and
+updates `EXPECTED_CARDS` for you, and its header shows the live count next to
+the seed count so you can see at a glance whether you still owe an export.
+
+Always export **through Postgres** (`COPY … TO STDOUT`), never by building CSV
+text yourself: the captions are multi-line and have to stay correctly quoted.
+
+Two useful consequences of this design:
+
+- `./scripts/db-reset.sh` is a reliable **undo** — it returns you to the last
+  exported state, as long as you have not exported since.
+- once you *do* export, that state becomes the new baseline. So export only when
+  you are happy with the change.
+
+### One database per checkout
+
+Compose names volumes after the directory, so a clone in `Hamstermind-leo/` uses
+`hamstermind-leo_pgdata` while one in `Hamstermind/` uses `hamstermind_pgdata`.
+They are **separate databases** seeded from each checkout's own CSV, and a
+`down -v` in one never touches the other. Two checkouts cannot run at the same
+time, though — both publish port 5432.
 
 ## Resetting the database
 
@@ -124,12 +206,13 @@ plus the two steps everybody forgets:
 3/4 waiting for the schema and the seed (up to 120s)
 4/4 verifying
 
-OK — 8 tables, 450 cards (226/135/67/22)
+OK — 8 tables, 280 cards (153/86/39/10)
 ```
 
-> **It destroys everything entered by hand**, the card tagging included, which
-> lives only in the database. That is what the confirmation prompt is for.
-> Export before you reset.
+> **It destroys everything entered by hand** — deleted cards, renamed cards,
+> edited descriptions — because all of that lives only in the database until the
+> seed CSV is re-exported. That is what the confirmation prompt is for.
+> **Export before you reset**, see [Using the database](#using-the-database).
 
 What it does that a hand-typed `down -v && up -d` does not:
 
