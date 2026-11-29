@@ -28,9 +28,9 @@ try:
             ORDER BY name ASC;
         """
         pattern = f"%{search_query.strip()}%"
-        db.cursor.execute(query_str, (pattern, pattern))
+        db.run(query_str, (pattern, pattern))
     else:
-        db.cursor.execute('SELECT id, name, description, artist, url, rarity FROM "hamsters" ORDER BY name ASC;')
+        db.run('SELECT id, name, description, artist, url, rarity FROM "hamsters" ORDER BY name ASC;')
 
     records = db.cursor.fetchall()
 except Exception as e:

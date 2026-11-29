@@ -15,12 +15,14 @@ st.markdown("Browse through your saved database entries, select multiple items, 
 # order, which CHANGES after each delete -- the grid reshuffles under you
 # mid-review and you lose your place in 288 cards. `rarity` is an enum declared
 # legendary < ultra-rare < rare < common, so this walks the rarest first.
+#
+# Goes through db.run() so that a `db-reset.sh` while the app is open reconnects
+# instead of leaving every page stuck on "cursor already closed".
 try:
-    db.cursor.execute(
+    records = db.run(
         'SELECT id, name, description, artist, url, source, rarity FROM "hamsters"'
         " ORDER BY rarity NULLS LAST, name ASC;"
-    )
-    records = db.cursor.fetchall()
+    ).fetchall()
 except Exception as e:
     st.error(f"Database error: {e}")
     records = []
