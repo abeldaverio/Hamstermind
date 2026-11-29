@@ -1,5 +1,6 @@
 import streamlit as st
 from init_db import db
+from image_proxy import fetch_image
 
 # Page layout configuration
 st.set_page_config(page_title="Hamster Meme Manager", layout="wide")
@@ -67,9 +68,12 @@ else:
                     st.session_state.selected_ids.discard(hamster_id)
 
                 # Display image safely
-                try:
-                    st.image(url, use_container_width=True)
-                except Exception:
+                # Fetched server-side: the CDN sets cross-origin-resource-policy:
+                # same-origin, so a browser refuses st.image(url). See image_proxy.
+                image_bytes = fetch_image(url)
+                if image_bytes:
+                    st.image(image_bytes, use_container_width=True)
+                else:
                     st.warning("⚠️ Image failed to load from URL.")
 
                 st.caption(f"**Artist:** {artist}\n\n**Desc:** {description}")
