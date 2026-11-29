@@ -53,7 +53,15 @@ CREATE TABLE "hamsters" (
     -- Unsigned and with no expiry: Instagram resolves it to the current CDN
     -- image on each request, so it never goes stale and never needs refreshing.
     -- It replaces the signed CDN URL this column used to hold, which died after
-    -- ~4 days. The images are still never stored. Serves 640x640 (~16 KB).
+    -- ~4 days. The images are still never stored.
+    --
+    -- Up to 640x640 but usually 320x320 (~12 KB): size=l falls back to 320 for
+    -- posts with no 640 version.
+    --
+    -- NOTE the CDN sets cross-origin-resource-policy: same-origin, so a BROWSER
+    -- refuses to render these cross-origin (true of the old signed URLs too).
+    -- Android/Coil is unaffected; any web client must proxy them through its own
+    -- origin, as scrapping/image_proxy.py does for the Streamlit tools.
     "url"         TEXT         NOT NULL,
     "source"      TEXT         NOT NULL,
     "rarity"      rarity,

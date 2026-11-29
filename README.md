@@ -233,8 +233,29 @@ https://www.instagram.com/p/<shortcode>/media/?size=l
 ```
 
 It carries no signature and no expiry — Instagram resolves it to the current CDN
-image on every request, serving 640×640 at roughly 16 KB. So there is nothing to
-refresh and no cadence to keep up with.
+image on every request. So there is nothing to refresh and no cadence to keep up
+with.
+
+Resolution is **up to 640×640 but usually 320×320** (~12 KB): `size=l` serves 640
+only for posts that have a 640 version and silently falls back to 320 otherwise.
+Measured on 12 random cards: 12/12 at 320×320. Fine for a grid, soft on a
+full-width detail page, and there is no way to ask for more through this
+endpoint.
+
+> ⚠️ **Browsers will not display these images cross-origin.** The CDN sets
+> `cross-origin-resource-policy: same-origin`, so an `<img src="…cdninstagram…">`
+> on a page served from anywhere else is blocked by the browser — the request
+> returns 200 and Chrome refuses to render it. Verified in headless Chromium:
+> both the derived link and a freshly signed CDN URL come back BLOCKED, so this
+> is a property of the CDN and not of the derived form.
+>
+> - **Android is unaffected.** CORP is enforced by browsers only; Coil and
+>   OkHttp ignore it. This is what makes "never store the images" workable.
+> - **The Streamlit tools fetch the bytes server-side** and hand them to
+>   `st.image()`, so they are served from Streamlit's own origin. See
+>   `scrapping/image_proxy.py`.
+> - Any future web front end needs the same treatment: proxy through your own
+>   origin, do not hotlink.
 
 This replaced the signed `scontent-*.cdninstagram.com` URLs the column used to
 hold. Those lived about four days and then every image went grey, and refreshing
