@@ -127,8 +127,18 @@ docker compose up -d db
 #
 # `pg_isready` is not enough on its own: the postgres entrypoint runs a
 # temporary internal server to execute docker-entrypoint-initdb.d, and that
-# server answers while 00_schemas.sql and the COPY are still running. The real
-# condition is the query succeeding against the "hamsters" table.
+# server answers while 00_schemas.sql and the COPY are still running.
+#
+# Nor is "the query succeeded" enough, which is what this used to wait for:
+# 00_schemas.sql creates "hamsters" and 01_fill.sql fills it as a separate
+# script, so there is a window where the table exists and is still empty. The
+# query then returns 0 *successfully*, the loop breaks, and the script aborts
+# with "01_fill.sql loaded 0 cards" on a reseed that was about to succeed —
+# observed once in five runs, with `COPY 288` in the logs right afterwards.
+#
+# So the real condition is a count that is both readable and non-zero. A
+# genuinely empty seed now fails on the timeout below rather than instantly,
+# which is the right trade: a false pass would be far worse than a slow failure.
 info "${bold}3/4${off} waiting for the schema and the seed (up to ${READY_TIMEOUT}s)"
 
 psql_q() {
@@ -138,7 +148,8 @@ psql_q() {
 count=''
 deadline=$(( SECONDS + READY_TIMEOUT ))
 while (( SECONDS < deadline )); do
-  if count="$(psql_q 'SELECT count(*) FROM "hamsters";')" && [[ "$count" =~ ^[0-9]+$ ]]; then
+  if count="$(psql_q 'SELECT count(*) FROM "hamsters";')" \
+     && [[ "$count" =~ ^[0-9]+$ ]] && (( count > 0 )); then
     break
   fi
   count=''
@@ -149,7 +160,10 @@ printf '\n'
 
 if [[ -z "$count" ]]; then
   docker compose logs --tail 40 db >&2
-  die "the database did not finish initialising within ${READY_TIMEOUT}s. Logs above."
+  die "the database never reported a non-empty \"hamsters\" table within ${READY_TIMEOUT}s.
+  Either initialisation did not finish, or 01_fill.sql loaded 0 cards. Logs above.
+  If it loaded 0: check that database/data/hamsters.csv exists and that its header
+  matches the column list in database/scripts/01_fill.sql."
 fi
 
 # ── verify ──────────────────────────────────────────────────────────────────
