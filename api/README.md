@@ -265,7 +265,7 @@ Settled, and not to be changed without telling the other two:
   array becomes empty. `DELETE /me/showcase/{position}` empties one slot; the
   card stays in the collection.
 - `page_size` on `/hamsters` is capped at **100**, visible in the spec, so a
-  client cannot ask for all 288 cards with their tags at once.
+  client cannot ask for all 280 cards at once.
 - `POST /me/packs/open` takes **no request body**.
 - Out of scope and deliberately absent: currency, trading, duelling.
 

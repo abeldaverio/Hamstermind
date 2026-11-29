@@ -3,7 +3,7 @@ import { HAMSTER_EXAMPLE, HamsterSchema, RaritySchema } from './hamster.js';
 
 /**
  * Bounded in the spec, not in the handler, so the limit is visible to the
- * client. Without a cap a client asks for all 288 cards with their tags joined
+ * client. Without a cap a client asks for all 280 cards joined
  * in, and gets a response of several hundred kilobytes.
  */
 export const PAGE_SIZE_MAX = 100;
@@ -23,7 +23,7 @@ export const HamsterListSchema = z
     total: z.number().int(),
   })
   .openapi('HamsterList', {
-    example: { items: [HAMSTER_EXAMPLE], page: 1, page_size: 50, total: 288 },
+    example: { items: [HAMSTER_EXAMPLE], page: 1, page_size: 50, total: 280 },
   });
 
 export const CollectionQuerySchema = z.object({
@@ -53,7 +53,7 @@ export const CollectionSchema = z
     example: {
       items: [{ hamster: HAMSTER_EXAMPLE, amount: 7, first_obtained_at: '2026-11-26T08:00:00Z' }],
       total_owned: 120,
-      total_cards: 288,
+      total_cards: 280,
     },
   });
 

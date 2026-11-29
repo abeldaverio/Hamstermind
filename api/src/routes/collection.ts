@@ -22,7 +22,7 @@ export const getCollectionRoute = createRoute({
               { hamster: HAMSTER_EXAMPLE, amount: 7, first_obtained_at: '2026-11-26T08:00:00Z' },
             ],
             total_owned: 120,
-            total_cards: 288,
+            total_cards: 280,
           },
         },
       },

@@ -13,7 +13,7 @@ st.markdown("Browse through your saved database entries, select multiple items, 
 #
 # The ORDER BY is not cosmetic. Without it Postgres returns rows in physical
 # order, which CHANGES after each delete -- the grid reshuffles under you
-# mid-review and you lose your place in 288 cards. `rarity` is an enum declared
+# mid-review and you lose your place in 280 cards. `rarity` is an enum declared
 # legendary < ultra-rare < rare < common, so this walks the rarest first.
 #
 # Goes through db.run() so that a `db-reset.sh` while the app is open reconnects

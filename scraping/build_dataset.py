@@ -95,7 +95,7 @@ def pick_rarity(values: Iterable[str | None]) -> str | None:
     Carousel siblings shared a like count, so they sat adjacent in the ranking and
     could straddle a tier boundary. Breaking ties downwards avoids inventing
     legendaries. This is provisional either way: the honest value comes from
-    recomputing percentiles over the 288 cards once `likes` is available (issue 1.2).
+    recomputing percentiles over the 280 cards once `likes` is available (issue 1.2).
     """
     present = [v for v in values if v]
     if not present:

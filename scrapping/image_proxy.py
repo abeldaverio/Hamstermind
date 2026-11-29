@@ -32,7 +32,7 @@ import requests
 
 TIMEOUT = 15
 # One session's browsing re-renders the same grid repeatedly; without a cache
-# every Streamlit rerun would re-fetch all 288 images.
+# every Streamlit rerun would re-fetch all 280 images.
 CACHE_TTL = 3600
 
 

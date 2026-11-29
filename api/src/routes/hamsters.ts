@@ -17,7 +17,7 @@ export const listHamstersRoute = createRoute({
       content: {
         'application/json': {
           schema: HamsterListSchema,
-          example: { items: [HAMSTER_EXAMPLE], page: 1, page_size: 50, total: 288 },
+          example: { items: [HAMSTER_EXAMPLE], page: 1, page_size: 50, total: 280 },
         },
       },
     },

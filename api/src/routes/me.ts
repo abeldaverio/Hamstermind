@@ -11,7 +11,7 @@ const ME_EXAMPLE = {
   showcase_title: 'My legendaries',
   completion: {
     owned: 120,
-    total: 288,
+    total: 280,
     percent: 41.7,
     by_rarity: {
       common: { owned: 78, total: 145 },

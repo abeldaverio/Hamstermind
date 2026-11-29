@@ -143,7 +143,7 @@ What it does that a hand-typed `down -v && up -d` does not:
   printing OK over a broken database
 - exit code 0 on success, non-zero on any failure — usable from another script
 
-`EXPECTED_CARDS=288 ./scripts/db-reset.sh` overrides the expected count; a
+`EXPECTED_CARDS=280 ./scripts/db-reset.sh` overrides the expected count; a
 mismatch is a warning, zero is an error.
 
 ## After changing the schema
@@ -265,10 +265,10 @@ Two things this does not promise:
 
 - `/p/<shortcode>/media/` is an **undocumented** endpoint. If Meta removes it,
   recovery is a format string plus a re-export, not a re-scrape — the shortcode
-  lives in `hamsters.source`. Measured 288/288 → HTTP 200, and 328 consecutive
+  lives in `hamsters.source`. Spot-checked 68 cards → HTTP 200, and 328 consecutive
   requests from one IP drew no rate limiting.
 - A post the artist **deletes** loses its image for good. The app shows a
-  placeholder and the card count drifts below 288. This is expected.
+  placeholder and the card count drifts below 280. This is expected.
 
 Cards are identified by `uuid5(DNS, shortcode)`, so re-running the dataset script
 produces the same ids and never orphans anyone's collection.

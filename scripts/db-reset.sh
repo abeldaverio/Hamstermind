@@ -25,9 +25,10 @@ cd "$ROOT"
 ENV_FILE="database/.env"
 EXAMPLE_FILE="database/.env.example"
 
-# How many cards 01_fill.sql is expected to load. 288 since issue 1.1 rebuilt
+# How many cards 01_fill.sql is expected to load. 280: issue 1.1 rebuilt
 # the dataset at one card per Instagram post (it was 450 when a carousel
-# contributed one card per image). It may drift slightly below 288 as the artist
+# contributed one card per image) and 8 were then rejected by hand. It may drift
+# slightly below 280 as the artist
 # deletes posts. A mismatch is a warning, not a failure — zero rows is the
 # failure.
 EXPECTED_CARDS="${EXPECTED_CARDS:-280}"
@@ -200,7 +201,7 @@ distribution="$(psql_q "
 if [[ "$count" -ne "$EXPECTED_CARDS" ]]; then
   warn "expected $EXPECTED_CARDS cards, loaded $count.
   Either database/data/hamsters.csv changed, or EXPECTED_CARDS in this script is
-  stale (it becomes 288 after issue 1.1)."
+  stale — re-export the seed from the app, which updates it."
 fi
 
 printf '\n%s\n\n' "${green}OK${off} — ${#EXPECTED_TABLES[@]} tables, ${count} cards (${distribution})"

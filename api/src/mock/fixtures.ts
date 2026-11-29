@@ -146,7 +146,7 @@ export const MOCK_USER = {
   email: 'a@b.com',
 };
 
-export const MOCK_TOTAL_CARDS = 288;
+export const MOCK_TOTAL_CARDS = 280;
 
 export const MOCK_COMPLETION = {
   owned: 120,
