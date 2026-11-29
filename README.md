@@ -205,10 +205,17 @@ pip install -r scrapping/requirements.txt
 
 | Script | What it does |
 |---|---|
-| `main.py` | the legacy scraper, superseded by `build_dataset.py` (issue 1.1) |
-| `add_rarity.py` | ranks by likes and assigns the four tiers |
-| `app.py` | Streamlit, bulk card deletion |
-| `app_modify_name_and_desc.py` | Streamlit, edit names and descriptions |
+| `scraping/build_dataset.py` | **the dataset script.** One card per post, `uuid5` ids, derived image links |
+| `scrapping/main.py` | the legacy scraper, superseded by `build_dataset.py` |
+| `scrapping/add_rarity.py` | legacy: ranks by likes and assigns the four tiers |
+| `scrapping/app.py` | Streamlit, bulk card deletion |
+| `scrapping/app_modify_name_and_desc.py` | Streamlit, edit names and descriptions |
+
+```bash
+python3 scraping/build_dataset.py --dry-run     # show what would change
+python3 scraping/build_dataset.py               # apply; no network needed
+python3 scraping/build_dataset.py --with-likes  # also refresh likes (needs a login, see below)
+```
 
 > **`scrapping/init_db.py` has the credentials hardcoded**
 > (`hamstermind_db` / `root` / `root`). They must stay consistent with
@@ -216,10 +223,42 @@ pip install -r scrapping/requirements.txt
 > `password authentication failed for user "root"` — an error nobody traces back
 > to a `.env`.
 
-The images are **not stored**. Instagram's signed URLs live about four days; when
-the images go grey, re-run the dataset script to refresh the links. The cards
-themselves stay in the database, identified by a `uuid5` derived from the post
-shortcode, so a re-run never orphans anyone's collection.
+### Images: permanent links, still not stored
+
+The images are **not stored**, and the links **no longer expire**. `hamsters.url`
+holds a link derived from the post shortcode:
+
+```
+https://www.instagram.com/p/<shortcode>/media/?size=l
+```
+
+It carries no signature and no expiry — Instagram resolves it to the current CDN
+image on every request, serving 640×640 at roughly 16 KB. So there is nothing to
+refresh and no cadence to keep up with.
+
+This replaced the signed `scontent-*.cdninstagram.com` URLs the column used to
+hold. Those lived about four days and then every image went grey, and refreshing
+them is no longer possible anyway: see the Instaloader note below.
+
+Two things this does not promise:
+
+- `/p/<shortcode>/media/` is an **undocumented** endpoint. If Meta removes it,
+  recovery is a format string plus a re-export, not a re-scrape — the shortcode
+  lives in `hamsters.source`. Measured 288/288 → HTTP 200, and 328 consecutive
+  requests from one IP drew no rate limiting.
+- A post the artist **deletes** loses its image for good. The app shows a
+  placeholder and the card count drifts below 288. This is expected.
+
+Cards are identified by `uuid5(DNS, shortcode)`, so re-running the dataset script
+produces the same ids and never orphans anyone's collection.
+
+> ⚠️ **`likes` needs an Instagram login as of November 2026.** Anonymous post
+> metadata requests are refused — Instaloader 4.16 raises
+> `BadResponseException: Fetching Post metadata failed` for every shortcode. So
+> `build_dataset.py --with-likes` needs `instaloader --login <account>` to have
+> been run first, with `INSTAGRAM_USER` set. Use a throwaway account: scraping
+> gets accounts banned. Without it, `likes` stays NULL and rarity keeps whatever
+> tiers it already had.
 
 ## Conventions
 

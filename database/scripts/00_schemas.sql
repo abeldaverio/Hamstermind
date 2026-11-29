@@ -47,8 +47,13 @@ CREATE TABLE "hamsters" (
     "name"        VARCHAR(255) NOT NULL,
     "description" TEXT         NOT NULL,
     "artist"      VARCHAR(255) NOT NULL,
-    -- Instagram CDN URL, signed and short-lived (~4 days). Refreshed by
-    -- re-running the dataset script; the images are never stored.
+    -- Permanent image link, derived from the post shortcode by
+    -- scraping/build_dataset.py:
+    --     https://www.instagram.com/p/<shortcode>/media/?size=l
+    -- Unsigned and with no expiry: Instagram resolves it to the current CDN
+    -- image on each request, so it never goes stale and never needs refreshing.
+    -- It replaces the signed CDN URL this column used to hold, which died after
+    -- ~4 days. The images are still never stored. Serves 640x640 (~16 KB).
     "url"         TEXT         NOT NULL,
     "source"      TEXT         NOT NULL,
     "rarity"      rarity,
