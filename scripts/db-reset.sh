@@ -25,11 +25,12 @@ cd "$ROOT"
 ENV_FILE="database/.env"
 EXAMPLE_FILE="database/.env.example"
 
-# How many cards 01_fill.sql is expected to load. 450 is what the current
-# database/data/hamsters.csv holds; it becomes 288 once issue 1.1 rebuilds the
-# dataset at one card per Instagram post. A mismatch is a warning, not a
-# failure — zero rows is the failure.
-EXPECTED_CARDS="${EXPECTED_CARDS:-450}"
+# How many cards 01_fill.sql is expected to load. 288 since issue 1.1 rebuilt
+# the dataset at one card per Instagram post (it was 450 when a carousel
+# contributed one card per image). It may drift slightly below 288 as the artist
+# deletes posts. A mismatch is a warning, not a failure — zero rows is the
+# failure.
+EXPECTED_CARDS="${EXPECTED_CARDS:-288}"
 
 # The 8 tables of schema v2.
 EXPECTED_TABLES=(
