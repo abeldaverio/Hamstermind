@@ -157,6 +157,9 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   `docs: …`, `chore: …`
 - **Subject line only, no body and no trailer.** This includes no `Co-Authored-By` line.
 - One commit per ticket as a rule, one branch per phase
-- The GitHub issues are the backlog and the spec: 8 epics, ~70 tickets, labelled `owner:A`
-  (backend/infra), `owner:B` (Android auth + packs), `owner:C` (data + inventory/profile) and
-  `phase:0` through `phase:3`. Acceptance criteria are meant to be checked off, not skimmed.
+- The GitHub issues are the backlog and the spec: 8 epics, ~70 tickets, labelled `phase:0`
+  through `phase:3` and by owner — `owner:A` (backend/infra, most of EPIC-2 and EPIC-3),
+  `owner:B` (Android auth + pack opening), `owner:C` (inventory + profile/showcase screens),
+  `owner:D` (EPIC-1, the dataset). Acceptance criteria are meant to be checked off, not skimmed.
+- Before picking up a ticket, check its `owner:` label. Phase 0 is closed out except EPIC-1's
+  like counts (#4, #5), which need an Instagram login and belong to `owner:D`.
