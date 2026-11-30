@@ -2,5 +2,8 @@
 .venv
 __pycache__
 
-# local-only port override, see the file header
+# Local-only Compose override. Never committed: docker-compose.yaml is the
+# canonical file and publishes 5432 and 3000 for everyone. Create this file only
+# if those ports are taken on your machine, and note that Compose MERGES `ports`
+# rather than replacing them, so you need `ports: !override` (Compose 2.24+).
 docker-compose.override.yaml
