@@ -19,15 +19,18 @@ services:
     # `pg_isready` alone answers OK too early: the postgres entrypoint starts a
     # temporary internal server to run docker-entrypoint-initdb.d, and that
     # server already accepts connections while 00_schemas.sql and the COPY of
-    # 01_fill.sql are still running. The query is what proves initialisation is
-    # finished — it fails while "hamsters" does not exist yet, and succeeds even
-    # on an empty table, so it is a readiness check and not a seed check.
+    # 01_fill.sql are still running.
+    #
+    # And "the table exists" is not enough either: 00_schemas.sql creates
+    # "hamsters" and 01_fill.sql fills it as a SEPARATE script, so there is a
+    # window where the table is there and still empty. Hence a non-zero count —
+    # the same correction that scripts/db-reset.sh needed for the same reason.
     healthcheck:
       test:
         - CMD-SHELL
         - >-
           pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" &&
-          psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc 'SELECT 1 FROM "hamsters" LIMIT 1' > /dev/null
+          test "$$(psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc 'SELECT count(*) FROM "hamsters"')" -gt 0
       interval: 5s
       timeout: 5s
       retries: 20
