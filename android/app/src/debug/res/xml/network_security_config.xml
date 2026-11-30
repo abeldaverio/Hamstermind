@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scoped as narrowly as possible: cleartext is permitted for the two hosts
+     that mean "the machine running this emulator", and nowhere else. A blanket
+     android:usesCleartextTraffic="true" would also allow it for every real
+     server the app ever talks to. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- 10.0.2.2 is how the Android emulator reaches the host's localhost.
+             `localhost` from inside the emulator is the emulator itself. -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <!-- For a physical device over `adb reverse tcp:3000 tcp:3000`. -->
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

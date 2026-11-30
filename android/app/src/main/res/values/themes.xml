@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The system needs a theme for the window before any Compose code runs,
+         so this one only has to describe the launch frame. The app's actual
+         colours and dark mode come from HamstermindTheme in Kotlin.
+
+         Parent is a *platform* theme (android:Theme.Material...) rather than a
+         Material Components one, so the app does not have to depend on
+         com.google.android.material just to satisfy a manifest attribute.
+         The platform has no DayNight variant below API 29 and minSdk is 26,
+         hence Light: it shows for one frame, then Compose takes over. -->
+    <style name="Theme.Hamstermind" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
