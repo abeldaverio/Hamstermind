@@ -20,14 +20,22 @@ query actually runs, so callers that must survive a container restart should use
 ``run()``, which retries once on a connection-level error.
 """
 
+import os
+
 import psycopg2
 
+# Defaults match database/.env.example, so the scripts work with no environment
+# set at all. The overrides matter when the published host port moves: two
+# checkouts of this repo both publish 5432, so one of them has to use a
+# docker-compose.override.yaml and then needs POSTGRES_PORT to match.
+#
+#     POSTGRES_PORT=15432 streamlit run app.py
 DSN = dict(
-    dbname="hamstermind_db",
-    user="root",
-    password="root",
-    host="localhost",
-    port="5432",
+    dbname=os.environ.get("POSTGRES_DB", "hamstermind_db"),
+    user=os.environ.get("POSTGRES_USER", "root"),
+    password=os.environ.get("POSTGRES_PASSWORD", "root"),
+    host=os.environ.get("POSTGRES_HOST", "localhost"),
+    port=os.environ.get("POSTGRES_PORT", "5432"),
 )
 
 # Raised when the connection itself is gone, as opposed to a bad query.

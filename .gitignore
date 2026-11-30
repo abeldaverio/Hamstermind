@@ -1,3 +1,6 @@
 .env
 .venv
 __pycache__
+
+# local-only port override, see the file header
+docker-compose.override.yaml
