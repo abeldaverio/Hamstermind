@@ -4,7 +4,7 @@ import { createApp } from '../src/app.js';
 import { signToken } from '../src/auth/token.js';
 import { ErrorSchema } from '../src/errors.js';
 import { resetMockState } from '../src/mock/handlers.js';
-import { MOCK_HAMSTERS, MOCK_USER } from '../src/mock/fixtures.js';
+import { MOCK_COMPLETION, MOCK_HAMSTERS, MOCK_TOTAL_CARDS, MOCK_USER } from '../src/mock/fixtures.js';
 import {
   CollectionSchema,
   HamsterListSchema,
@@ -167,6 +167,17 @@ describe('the mock', () => {
     const rejected = await a.request('/hamsters?page_size=1000');
     expect(rejected.status).toBe(422);
     expect(await rejected.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
+  });
+
+  it('has a completion whose parts add up to the whole', () => {
+    // The breakdown drifted from the total once already: `total: 280` sat next
+    // to four rarity totals summing to 288. C builds the completion UI from
+    // this, so the invariant is asserted rather than eyeballed.
+    const tiers = Object.values(MOCK_COMPLETION.by_rarity);
+    expect(tiers.reduce((n, t) => n + t.total, 0)).toBe(MOCK_TOTAL_CARDS);
+    expect(tiers.reduce((n, t) => n + t.owned, 0)).toBe(MOCK_COMPLETION.owned);
+    const percent = (MOCK_COMPLETION.owned / MOCK_COMPLETION.total) * 100;
+    expect(MOCK_COMPLETION.percent).toBeCloseTo(percent, 1);
   });
 
   it('carries the awkward data that catches layout bugs early', () => {

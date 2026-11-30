@@ -12,12 +12,16 @@ const ME_EXAMPLE = {
   completion: {
     owned: 120,
     total: 280,
-    percent: 41.7,
+    percent: 42.9,
+    // The four totals MUST sum to `total` and the four `owned` to `owned`:
+    // B and C read this example to build the completion UI, and an example whose
+    // parts do not add up to the whole produces a "why is my percentage wrong"
+    // bug that looks like a backend fault.
     by_rarity: {
       common: { owned: 78, total: 145 },
       rare: { owned: 30, total: 86 },
-      'ultra-rare': { owned: 10, total: 43 },
-      legendary: { owned: 2, total: 14 },
+      'ultra-rare': { owned: 10, total: 39 },
+      legendary: { owned: 2, total: 10 },
     },
   },
 };
