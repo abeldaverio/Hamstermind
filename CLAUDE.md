@@ -126,7 +126,8 @@ been refused since ~Nov 2026 — Instaloader 4.16 raises
 `BadResponseException: Fetching Post metadata failed`, and `profile.get_posts()` fails too. So
 `build_dataset.py --with-likes` needs `instaloader --login <throwaway-account>` plus
 `INSTAGRAM_USER`; use a burner, scraping gets accounts banned. Rarity is therefore still the old
-carousel-derived split (10/39/86/153) rather than a recomputation (would be ~14/43/86/145).
+carousel-derived split (145/86/39/10, common first) rather than a recomputation over 280
+cards, which would give ~140/84/42/14.
 
 **Tags are dropped from scope** (issues #6/#7/#8 closed). `tag` and `hamster_tag` stay in the
 schema, empty; `Hamster.tags` stays in the frozen contract and always serialises as `[]`, and
