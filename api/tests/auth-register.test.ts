@@ -210,17 +210,19 @@ describe('POST /auth/register', () => {
     expect(res.status).toBe(422);
   });
 
-  it('hands out a token the middleware accepts on a protected path', async () => {
-    // GET /me is issue 4.3 and still unimplemented, so the proof available
-    // today is that the token gets PAST the middleware: 401 without it, 404
-    // from the router with it. The "works on GET /me" criterion of this ticket
-    // is finished by 4.3, not here.
+  it('hands out a token that works on GET /me with no login round trip', async () => {
     const res = await register({ email: email('mw'), pseudo: pseudo('mw'), password: 'password1' });
-    const { token } = (await res.json()) as { token: string };
+    const { token, user } = (await res.json()) as { token: string; user: { id: string } };
 
     expect((await app.request('/me')).status).toBe(401);
-    const authed = await app.request('/me', { headers: { authorization: `Bearer ${token}` } });
-    expect(authed.status).toBe(404);
+
+    const mine = await app.request('/me', { headers: { authorization: `Bearer ${token}` } });
+    expect(mine.status).toBe(200);
+    expect(await mine.json()).toMatchObject({
+      id: user.id,
+      pseudo: pseudo('mw'),
+      email: email('mw'),
+    });
   });
 
   it('does not accept a token as a way to skip validation', async () => {

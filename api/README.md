@@ -257,6 +257,33 @@ an account up by: registering as `A@b.com` and then failing to log in as
 Consequences for the Android side: display the `pseudo` the API returns, not the
 one that was typed, and there is no need to lowercase anything before sending.
 
+### Booster credits are derived, never scheduled
+
+There is **no cron job in this project**. `user.pack_credit` is a stock and
+`user.last_accrual_at` is its anchor; the credits a player actually has are
+computed per request from those two columns by `computeAccrual`
+(`src/packs/accrual.ts`), which is the only copy of the formula.
+
+```
+gained  = floor((now - last_accrual_at) / PACK_INTERVAL_MS)
+credit  = min(10, pack_credit + gained)
+next_pack_in_seconds = 0 at the cap, else the remainder of the interval
+```
+
+`PACK_INTERVAL_MS` is **30 000 in `.env.example`** — 30 seconds, so a demo does
+not stall. The cap is 10.
+
+**`GET /me` never writes.** It applies the accrual to what it returns and leaves
+the row alone, so `pack_credit` in the database stays at whatever was last
+*spent* down to. Only `POST /me/packs/open` (issue 5.3) writes those two
+columns, under the row lock, and it advances `last_accrual_at` by
+`gained × interval` rather than to `now` — which is why the countdown keeps
+running straight through an opening instead of resetting.
+
+Consequence for Android: `pack_credit` from `GET /me` can be higher than the
+value a `select` shows, and that is correct. A timer at `0` with
+`next_pack_in_seconds = 0` means the cap, not a bug.
+
 ## The contract
 
 `GET /openapi.json` serves the OpenAPI 3.1 document, `GET /docs` the Swagger UI
@@ -305,7 +332,8 @@ the contract), and the handlers land one ticket at a time:
 |---|---|
 | `POST /auth/register` | **implemented** (4.1), hits Postgres |
 | `POST /auth/login` | **implemented** (4.2), hits Postgres |
-| the other 10 | declared only — they answer `404 NOT_FOUND` |
+| `GET /me` | **implemented** (4.3), hits Postgres |
+| the other 9 | declared only — they answer `404 NOT_FOUND` |
 
 `src/handlers/index.ts` is the list: a route named there is mounted with a real
 handler, anything else is registered in the document alone. `MOCK=1` serves all
@@ -471,6 +499,8 @@ api/
     handlers/           the real implementations, by epic    (4.1+)
       index.ts          which routes are mounted vs declared
       auth.ts           register + login                     (4.1, 4.2)
+      me.ts             GET /me + completion                 (4.3)
+    packs/accrual.ts    computeAccrual, shared with EPIC-5    (4.3)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

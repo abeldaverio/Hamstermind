@@ -63,16 +63,15 @@ describe('POST /auth/login', () => {
     expect(claims.id).toBe(registeredId);
   });
 
-  it('hands out a token the middleware accepts, with no re-registration', async () => {
-    // GET /me is issue 4.3; the check available here is that the token gets
-    // past the middleware — 401 without it, the router's 404 with it.
+  it('hands out a token that works on GET /me, with no re-registration', async () => {
     const { token } = (await (await login({ email: EMAIL, password: PASSWORD })).json()) as {
       token: string;
     };
     expect((await app.request('/me')).status).toBe(401);
-    expect(
-      (await app.request('/me', { headers: { authorization: `Bearer ${token}` } })).status,
-    ).toBe(404);
+
+    const mine = await app.request('/me', { headers: { authorization: `Bearer ${token}` } });
+    expect(mine.status).toBe(200);
+    expect(await mine.json()).toMatchObject({ id: registeredId, pseudo: PSEUDO, email: EMAIL });
   });
 
   it('leaks nothing: no password_hash, no argon2 prefix in the 200', async () => {

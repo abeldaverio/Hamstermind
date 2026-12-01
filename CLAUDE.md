@@ -86,10 +86,11 @@ edit database/scripts/00_schemas.sql  ->  ./scripts/db-reset.sh  ->  npm run db:
 
 The 12 endpoints were **declared in OpenAPI before being implemented** (issue 3.4; the real
 handlers are EPIC-4 to EPIC-7, one ticket at a time). `src/handlers/index.ts` is the list of the
-ones that are mounted for real — `POST /auth/register` and `POST /auth/login` so far. Consequences when you run the API
+ones that are mounted for real — `POST /auth/register`, `POST /auth/login` and `GET /me`
+so far. Consequences when you run the API
 for real:
 
-- the other 10 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
+- the other 9 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
 - an unknown path requested **without** a token answers `401`, not `404`, because
   `app.use('*', auth)` runs before routing resolves
 - `npm test` needs `docker compose up -d db`: the handler tests insert real rows (they clean up
@@ -168,6 +169,10 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   `owner:D` (EPIC-1, the dataset). Acceptance criteria are meant to be checked off, not skimmed.
 - Before picking up a ticket, check its `owner:` label. Phase 0 is merged into `main` (PR #71)
   except EPIC-1's like counts (#4, #5), which need an Instagram login and belong to `owner:D`.
+- Booster credits are **derived, not scheduled**: there is no cron job. `computeAccrual` in
+  `api/src/packs/accrual.ts` is the only copy of the formula, shared by `GET /me` (which never
+  writes) and `POST /me/packs/open` (the only writer). Reimplementing it elsewhere makes the
+  displayed timer disagree with the credit actually debited.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at
