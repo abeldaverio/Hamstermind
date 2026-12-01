@@ -3,28 +3,10 @@ import type { App } from '../app.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { signToken } from '../auth/token.js';
 import { db } from '../db.js';
+import { rethrowUserConflict } from '../db-errors.js';
 import { apiError } from '../errors.js';
 import { normaliseEmail, normalisePseudo } from '../schemas/identity.js';
 import { loginRoute, registerRoute } from '../routes/auth.js';
-
-/** Postgres `unique_violation`. */
-const UNIQUE_VIOLATION = '23505';
-
-type UniqueViolation = { code: string; constraint?: string | undefined };
-
-/**
- * `pg` errors arrive as plain objects as far as the type system is concerned,
- * and Kysely passes the driver's error through untouched. Narrowing by hand
- * rather than by `instanceof DatabaseError` keeps this working whichever of the
- * two copies of `pg` the error came from.
- */
-function isUniqueViolation(err: unknown): err is UniqueViolation {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    (err as { code?: unknown }).code === UNIQUE_VIOLATION
-  );
-}
 
 /**
  * A real argon2id hash of a random string nobody holds, verified against when
@@ -61,21 +43,9 @@ export function mountAuthHandlers(app: App): void {
     try {
       await db.insertInto('user').values(user).execute();
     } catch (err) {
-      /**
-       * No `select` before the `insert`.
-       *
-       * Checking uniqueness first leaves a window in which two simultaneous
-       * registrations with the same email both pass the check and one of them
-       * gets a 500. The unique constraint is the guarantee; this translates its
-       * rejection. The CONSTRAINT NAME is the only thing that says which field
-       * clashed, and B's form (issue 4.6) needs that to know which input to
-       * mark — a generic "already taken" leaves it unable to.
-       */
-      if (isUniqueViolation(err)) {
-        if (err.constraint === 'user_pseudo_unique') throw apiError('PSEUDO_TAKEN');
-        if (err.constraint === 'user_email_unique') throw apiError('EMAIL_TAKEN');
-      }
-      throw err;
+      // EMAIL_TAKEN or PSEUDO_TAKEN, from the constraint name. See
+      // src/db-errors.ts for why there is no `select` before this `insert`.
+      rethrowUserConflict(err);
     }
 
     // Built field by field, never by spreading `user`: a spread would ship

@@ -1,6 +1,12 @@
 import type { App } from '../app.js';
 import type { ALL_ROUTES } from '../routes/index.js';
-import { getMeRoute, loginRoute, registerRoute } from '../routes/index.js';
+import {
+  deleteMeRoute,
+  getMeRoute,
+  loginRoute,
+  registerRoute,
+  updateMeRoute,
+} from '../routes/index.js';
 import { mountAuthHandlers } from './auth.js';
 import { mountMeHandlers } from './me.js';
 
@@ -25,5 +31,5 @@ export function mountHandlers(app: App): ReadonlySet<Route> {
   mountAuthHandlers(app);
   mountMeHandlers(app);
 
-  return new Set<Route>([registerRoute, loginRoute, getMeRoute]);
+  return new Set<Route>([registerRoute, loginRoute, getMeRoute, updateMeRoute, deleteMeRoute]);
 }

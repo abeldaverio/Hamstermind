@@ -45,3 +45,6 @@ export const PatchMeBodySchema = z
 export const DeleteMeBodySchema = z
   .object({ password: z.string().min(1) })
   .openapi('DeleteMeBody', { example: { password: 'correct horse battery' } });
+
+/** What GET /me and PATCH /me both return. */
+export type Me = z.infer<typeof MeSchema>;

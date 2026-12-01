@@ -284,6 +284,36 @@ Consequence for Android: `pack_credit` from `GET /me` can be higher than the
 value a `select` shows, and that is correct. A timer at `0` with
 `next_pack_in_seconds = 0` means the cap, not a bug.
 
+### Editing and deleting an account
+
+`PATCH /me` writes a **strict allowlist of five fields** — `pseudo`, `email`,
+`showcase_title`, `current_password`, `new_password` — built key by key in the
+handler. Anything else in the body is dropped, so `{"pack_credit": 99}` does
+nothing; sent on its own it is stripped to an empty body and comes back
+`422`. That is mass assignment, and the allowlist is the defence, not zod alone.
+
+- `showcase_title: null` **clears** the title; leaving the key out leaves it
+  alone. `null` and absent are different requests.
+- `new_password` requires `current_password` (`422` without it, `401` if it is
+  wrong). Nothing is written when the check fails.
+- Sending back **your own** unchanged email or pseudo returns `200`, not `409`.
+  There is no pre-check `select`: Postgres compares a row against the others and
+  not against itself, so the conflict simply does not arise. `409` means
+  somebody else holds it.
+- A body of nothing but `current_password` has nothing to write, so it answers
+  the current profile unchanged.
+
+`DELETE /me` re-asks for the password (`401` if wrong, and the account stays),
+then deletes the row and answers `204` with an empty body. `collection`,
+`showcase_slot` and `pack_opening` are `ON DELETE CASCADE` from `"user"`, and
+`pack_opening_card` cascades from `pack_opening` — a second hop.
+
+**A JWT cannot be revoked.** After `DELETE /me` the token stays validly signed
+for the rest of its 30 days; what stops it is that the row is gone, so every
+later call answers `401 INVALID_CREDENTIALS` — never a 500, and never a 404.
+That is the same case B's launch check (issue 4.8) relies on to decide a stored
+token is dead.
+
 ## The contract
 
 `GET /openapi.json` serves the OpenAPI 3.1 document, `GET /docs` the Swagger UI
@@ -333,7 +363,13 @@ the contract), and the handlers land one ticket at a time:
 | `POST /auth/register` | **implemented** (4.1), hits Postgres |
 | `POST /auth/login` | **implemented** (4.2), hits Postgres |
 | `GET /me` | **implemented** (4.3), hits Postgres |
-| the other 9 | declared only — they answer `404 NOT_FOUND` |
+| `PATCH /me` | **implemented** (4.9), hits Postgres |
+| `DELETE /me` | **implemented** (4.9), hits Postgres |
+| the other 7 | declared only — they answer `404 NOT_FOUND` |
+
+EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
+`"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
+(`DELETE /me`).
 
 `src/handlers/index.ts` is the list: a route named there is mounted with a real
 handler, anything else is registered in the document alone. `MOCK=1` serves all
@@ -499,7 +535,8 @@ api/
     handlers/           the real implementations, by epic    (4.1+)
       index.ts          which routes are mounted vs declared
       auth.ts           register + login                     (4.1, 4.2)
-      me.ts             GET /me + completion                 (4.3)
+      me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
+    db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
     packs/accrual.ts    computeAccrual, shared with EPIC-5    (4.3)
     mock/               fixtures + mock handlers             (3.5)
   tests/
