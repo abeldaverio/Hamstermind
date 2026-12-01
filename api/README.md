@@ -261,8 +261,10 @@ one that was typed, and there is no need to lowercase anything before sending.
 
 There is **no cron job in this project**. `user.pack_credit` is a stock and
 `user.last_accrual_at` is its anchor; the credits a player actually has are
-computed per request from those two columns by `computeAccrual`
-(`src/packs/accrual.ts`), which is the only copy of the formula.
+computed per request from those two columns by `accrue`
+(`src/packs/accrual.ts`), which is the only copy of the formula. `accrue` takes
+the clock and the interval as parameters and reads neither — `computeAccrual`
+is the one-line wrapper that supplies `PACK_INTERVAL_MS` and `new Date()`.
 
 ```
 gained  = floor((now - last_accrual_at) / PACK_INTERVAL_MS)
@@ -273,12 +275,31 @@ next_pack_in_seconds = 0 at the cap, else the remainder of the interval
 `PACK_INTERVAL_MS` is **30 000 in `.env.example`** — 30 seconds, so a demo does
 not stall. The cap is 10.
 
-**`GET /me` never writes.** It applies the accrual to what it returns and leaves
-the row alone, so `pack_credit` in the database stays at whatever was last
-*spent* down to. Only `POST /me/packs/open` (issue 5.3) writes those two
-columns, under the row lock, and it advances `last_accrual_at` by
-`gained × interval` rather than to `now` — which is why the countdown keeps
-running straight through an opening instead of resetting.
+**The anchor it hands back is the whole subtlety**, and it moves two different
+ways:
+
+| situation | new `last_accrual_at` | why |
+|---|---|---|
+| below the cap | `last_accrual_at + gained × interval` | the leftover minutes stay banked |
+| at the cap | `now` | at the cap, time stops counting |
+
+Below the cap, advancing to `now` would be the project's worst bug: at 25
+minutes with a 10-minute interval the player has earned 2 credits and banked 5
+minutes towards the third, and resetting the anchor steals those 5 minutes on
+*every request* — somebody who refreshes every 9 minutes would never receive a
+single booster. It is invisible in a test that jumps from exactly 10 minutes to
+exactly 10 minutes.
+
+At the cap it is the opposite: keeping the overflow would mean that three hours
+away, one opening, and the stock refills instantly. Both cases live in the same
+function, which is why `accrue` returns the anchor instead of leaving each
+caller to guess it.
+
+**`GET /me` never writes.** It applies the accrual to what it returns,
+*including* that new anchor, and throws the anchor away. So `pack_credit` in the
+database stays at whatever was last *spent* down to. Only
+`POST /me/packs/open` (issue 5.3) persists those two columns, under the row
+lock.
 
 Consequence for Android: `pack_credit` from `GET /me` can be higher than the
 value a `select` shows, and that is correct. A timer at `0` with
@@ -537,7 +558,7 @@ api/
       auth.ts           register + login                     (4.1, 4.2)
       me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
-    packs/accrual.ts    computeAccrual, shared with EPIC-5    (4.3)
+    packs/accrual.ts    accrue: credits + the new anchor      (5.2)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

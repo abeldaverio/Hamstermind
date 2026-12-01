@@ -172,10 +172,14 @@ Comments in this codebase explain *why*, especially where a naive reading would 
 - `PATCH /me` writes a **strict allowlist** of five fields, built key by key — never `set(body)`
   and never a spread, or `{"pack_credit": 99}` gets written. zod stripping unknown keys is the
   first line of that defence, not the only one.
-- Booster credits are **derived, not scheduled**: there is no cron job. `computeAccrual` in
+- Booster credits are **derived, not scheduled**: there is no cron job. `accrue` in
   `api/src/packs/accrual.ts` is the only copy of the formula, shared by `GET /me` (which never
   writes) and `POST /me/packs/open` (the only writer). Reimplementing it elsewhere makes the
-  displayed timer disagree with the credit actually debited.
+  displayed timer disagree with the credit actually debited. It also returns the **new
+  `last_accrual_at`**, which moves two different ways: `+ gained × interval` below the cap, so
+  the leftover minutes stay banked, and `= now` at the cap, so time stops counting. Writing
+  `last_accrual_at: new Date()` unconditionally is the bug that makes a player who refreshes
+  every 9 minutes never receive a booster.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at

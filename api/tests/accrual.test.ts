@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { env } from '../src/env.js';
-import { PACK_CREDIT_CAP, computeAccrual } from '../src/packs/accrual.js';
+import { PACK_CREDIT_CAP, accrue, computeAccrual } from '../src/packs/accrual.js';
 
 /**
  * Pure unit tests: no database, no HTTP. This formula is shared by GET /me
@@ -59,5 +60,90 @@ describe('computeAccrual', () => {
     const before = at.getTime();
     expect(computeAccrual(1, at, NOW)).toEqual(computeAccrual(1, at, NOW));
     expect(at.getTime()).toBe(before);
+  });
+});
+
+/**
+ * The ticket's own numbers (5.2), at the production interval of 10 minutes
+ * rather than `env.PACK_INTERVAL_MS`: `accrue` takes the interval as a
+ * parameter precisely so these stay readable and independent of `api/.env`.
+ */
+describe('accrue — the anchor it hands back', () => {
+  const TEN_MIN = 600_000;
+  const T = new Date('2026-12-02T12:00:00Z');
+  const at = (ms: number) => new Date(T.getTime() + ms);
+  const min = (n: number) => n * 60_000;
+
+  it('credits one pack after exactly one interval', () => {
+    expect(accrue(0, T, at(min(10)), TEN_MIN).pack_credit).toBe(1);
+  });
+
+  it('THE TRAP: does not advance the anchor to now, so the remainder is banked', () => {
+    // 9 min 59 s: nothing earned, and the anchor must not budge. Moving it to
+    // `now` here is the bug that makes a player who refreshes every 9 minutes
+    // wait forever.
+    const early = accrue(0, T, at(min(9) + 59_000), TEN_MIN);
+    expect(early.pack_credit).toBe(0);
+    expect(early.last_accrual_at.getTime()).toBe(T.getTime());
+
+    // 10 min 01 s: one credit, and the anchor lands on T + 10 min — NOT on now,
+    // or that extra second is stolen on every request.
+    const late = accrue(0, T, at(min(10) + 1000), TEN_MIN);
+    expect(late.pack_credit).toBe(1);
+    expect(late.last_accrual_at.getTime()).toBe(at(min(10)).getTime());
+  });
+
+  it('banks the leftover minutes across several intervals', () => {
+    const r = accrue(0, T, at(min(25)), TEN_MIN);
+    expect(r.pack_credit).toBe(2);
+    expect(r.last_accrual_at.getTime()).toBe(at(min(20)).getTime());
+    expect(r.next_pack_in_seconds).toBe(300);
+  });
+
+  it('freezes the clock at the cap: the anchor becomes now', () => {
+    const now = at(min(180));
+    const r = accrue(9, T, now, TEN_MIN);
+    expect(r.pack_credit).toBe(PACK_CREDIT_CAP);
+    expect(r.next_pack_in_seconds).toBe(0);
+    expect(r.last_accrual_at.getTime()).toBe(now.getTime());
+  });
+
+  it('hands out no retroactive boosters after a long absence', () => {
+    // Away for a week at the cap, then one opening. Without the freeze above,
+    // the next call recomputes `gained` over the whole week and refills the
+    // stock instantly.
+    const now = at(min(7 * 24 * 60));
+    const full = accrue(10, T, now, TEN_MIN);
+    expect(full.pack_credit).toBe(PACK_CREDIT_CAP);
+
+    // 5.3 persists that anchor, debits one credit, and a request one second
+    // later sees 9, not 10.
+    const afterOpening = accrue(9, full.last_accrual_at, new Date(now.getTime() + 1000), TEN_MIN);
+    expect(afterOpening.pack_credit).toBe(9);
+    // A full interval minus the one second that has passed since the freeze:
+    // the countdown restarts from the frozen anchor, not from the week away.
+    expect(afterOpening.next_pack_in_seconds).toBe(599);
+  });
+
+  it('reads neither the clock nor the environment', () => {
+    const source = readFileSync(new URL('../src/packs/accrual.ts', import.meta.url), 'utf8');
+    const body = source.slice(source.indexOf('export function accrue'), source.indexOf('export function computeAccrual'));
+    expect(body).not.toContain('Date.now');
+    expect(body).not.toContain('new Date()');
+    expect(body).not.toContain('process.env');
+    expect(body).not.toContain('env.');
+  });
+
+  it('works at the demo interval of 30 s with no code change', () => {
+    const r = accrue(0, T, at(95_000), 30_000);
+    expect(r.pack_credit).toBe(3);
+    expect(r.last_accrual_at.getTime()).toBe(at(90_000).getTime());
+    expect(r.next_pack_in_seconds).toBe(25);
+  });
+
+  it('is what computeAccrual applies, with the configured interval', () => {
+    expect(computeAccrual(1, ago(INTERVAL * 2), NOW)).toEqual(
+      accrue(1, ago(INTERVAL * 2), NOW, INTERVAL),
+    );
   });
 });
