@@ -1,6 +1,6 @@
 import type { App } from '../app.js';
 import type { ALL_ROUTES } from '../routes/index.js';
-import { registerRoute } from '../routes/index.js';
+import { loginRoute, registerRoute } from '../routes/index.js';
 import { mountAuthHandlers } from './auth.js';
 
 type Route = (typeof ALL_ROUTES)[number];
@@ -23,5 +23,5 @@ type Route = (typeof ALL_ROUTES)[number];
 export function mountHandlers(app: App): ReadonlySet<Route> {
   mountAuthHandlers(app);
 
-  return new Set<Route>([registerRoute]);
+  return new Set<Route>([registerRoute, loginRoute]);
 }

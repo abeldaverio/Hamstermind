@@ -304,7 +304,8 @@ the contract), and the handlers land one ticket at a time:
 | Endpoint | State |
 |---|---|
 | `POST /auth/register` | **implemented** (4.1), hits Postgres |
-| the other 11 | declared only — they answer `404 NOT_FOUND` |
+| `POST /auth/login` | **implemented** (4.2), hits Postgres |
+| the other 10 | declared only — they answer `404 NOT_FOUND` |
 
 `src/handlers/index.ts` is the list: a route named there is mounted with a real
 handler, anything else is registered in the document alone. `MOCK=1` serves all
@@ -469,7 +470,7 @@ api/
       packs.ts  showcase.ts  users.ts
     handlers/           the real implementations, by epic    (4.1+)
       index.ts          which routes are mounted vs declared
-      auth.ts           EPIC-4
+      auth.ts           register + login                     (4.1, 4.2)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)
