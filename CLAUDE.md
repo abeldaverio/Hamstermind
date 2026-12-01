@@ -180,6 +180,13 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   the leftover minutes stay banked, and `= now` at the cap, so time stops counting. Writing
   `last_accrual_at: new Date()` unconditionally is the bug that makes a player who refreshes
   every 9 minutes never receive a booster.
+- The booster draw is **split in two halves**: `api/src/packs/draw.ts` holds the weight tables
+  and is pure (no Kysely, no `db`), so the distribution is a unit test over 100 000 draws;
+  `api/src/packs/cards.ts` turns a rarity into a card and takes the executor as a parameter so
+  5.3 can pass its transaction. The randomness is **injected**, never `ORDER BY random()`, which
+  is what lets a seeded generator replay a whole booster. `WEIGHTS_GUARANTEED` holds the raw
+  weights `24/5/1`, not the rounded `80/17/3 %`. A booster may contain the same card twice, and
+  cards already owned are not filtered out — both deliberate.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at

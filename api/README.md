@@ -305,6 +305,51 @@ Consequence for Android: `pack_credit` from `GET /me` can be higher than the
 value a `select` shows, and that is correct. A timer at `0` with
 `next_pack_in_seconds = 0` means the cap, not a bug.
 
+### How a booster is drawn
+
+Five cards, and the rule is split in two halves on purpose.
+
+`src/packs/draw.ts` is **pure and knows nothing about Postgres** — that is what
+makes 100 000 draws a unit test instead of a load test. It holds the two weight
+tables and turns a random number into a rarity:
+
+| slot | table | distribution |
+|---|---|---|
+| cards 1–4 | `WEIGHTS_NORMAL` | common 70 % · rare 24 % · ultra-rare 5 % · legendary 1 % |
+| card 5 | `WEIGHTS_GUARANTEED` | rare 80 % · ultra-rare 16.7 % · legendary 3.3 % |
+
+`WEIGHTS_GUARANTEED` stores the **raw** weights `24 / 5 / 1`, not those
+percentages: renormalised over 30 they *are* 80 / 16.67 / 3.33 %, whereas
+hard-coding `80 / 17 / 3` shifts probability between tiers by a rounding nobody
+would ever see on a legendary. The guaranteed card is **last** in the array
+because B reveals them in order and the best one should close the animation.
+
+`src/packs/cards.ts` is the half that needs a connection. Every function there
+takes the executor as a parameter (`db` or 5.3's transaction) and never reaches
+for the global handle. `pickRandomByRarity` picks the card with the **injected
+`rng`**, not with `ORDER BY random()`:
+
+```sql
+with pool as (select id, row_number() over (order by id) - 1 as n,
+                     count(*) over () as total
+                from hamsters where rarity = $1)
+select id from pool where n = floor($2::double precision * total)::bigint
+```
+
+One round trip, no sort of the whole tier, and — the real reason — a seeded
+generator replays an entire booster card for card, so a bad draw can be
+reproduced instead of argued about. No per-rarity count is cached at startup:
+that would be faster and would quietly break the first time `db-reset.sh`
+loaded a CSV with a different number of cards.
+
+Two decisions that look like bugs and are not:
+
+- **The same card can come up twice in one booster.** Standard gacha behaviour,
+  no rejection loop to write, and duplicates are displayed anyway (`×7`), so
+  5.3 simply adds 2 to `amount`.
+- **Cards you already own are not filtered out.** There is no mercy rule, and a
+  player at 100 % completion must still be able to open a pack.
+
 ### Editing and deleting an account
 
 `PATCH /me` writes a **strict allowlist of five fields** — `pseudo`, `email`,
@@ -558,7 +603,10 @@ api/
       auth.ts           register + login                     (4.1, 4.2)
       me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
-    packs/accrual.ts    accrue: credits + the new anchor      (5.2)
+    packs/
+      accrual.ts      accrue: credits + the new anchor      (5.2)
+      draw.ts         weight tables, PURE, no DB            (5.1)
+      cards.ts        rarity -> a real card, takes a trx    (5.1)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)
