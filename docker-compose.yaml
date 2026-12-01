@@ -14,6 +14,60 @@ services:
     networks:
       - backend
 
+    # Two conditions, not one.
+    #
+    # `pg_isready` alone answers OK too early: the postgres entrypoint starts a
+    # temporary internal server to run docker-entrypoint-initdb.d, and that
+    # server already accepts connections while 00_schemas.sql and the COPY of
+    # 01_fill.sql are still running.
+    #
+    # And "the table exists" is not enough either: 00_schemas.sql creates
+    # "hamsters" and 01_fill.sql fills it as a SEPARATE script, so there is a
+    # window where the table is there and still empty. Hence a non-zero count —
+    # the same correction that scripts/db-reset.sh needed for the same reason.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" &&
+          test "$$(psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc 'SELECT count(*) FROM "hamsters"')" -gt 0
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  api:
+    build: ./api
+    restart: unless-stopped
+
+    # service_healthy, not a bare `depends_on`. Without the condition Compose
+    # only waits for the container to start, the API reaches a database that is
+    # not accepting connections yet, and it "ends up working" after a restart —
+    # which hides the problem until someone runs it on a slower machine.
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # JWT_SECRET comes from here. `required: false` so that `docker compose up`
+    # still starts without the file: the API then exits 1 naming the missing
+    # variable (src/env.ts), which is a far clearer failure than Compose
+    # refusing to start at all.
+    env_file:
+      - path: ./api/.env
+        required: false
+
+    # These override api/.env on purpose. A developer's file says
+    # localhost:5432, which from inside a container means the container itself.
+    environment:
+      DATABASE_URL: postgresql://root:root@db:5432/hamstermind_db
+      NODE_ENV: production
+      PORT: 3000
+
+    ports:
+      - 3000:3000
+    networks:
+      - backend
+
 volumes:
   pgdata:
 

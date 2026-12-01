@@ -1,0 +1,20 @@
+# Dependencies for scraping/build_dataset.py.
+#
+#     python3 -m venv .venv && source .venv/bin/activate
+#     pip install -r scraping/requirements.txt
+
+# Postgres driver. The -binary wheel avoids needing the libpq build headers.
+psycopg2-binary
+
+# Only for `--with-likes`. The rest of the script needs no network: the image
+# link is derived from the post shortcode, so there is nothing to download.
+#
+# NOTE: post metadata requires a login as of Nov 2026 — anonymous requests raise
+# BadResponseException. Run `instaloader --login <throwaway-account>` first and
+# set INSTAGRAM_USER.
+instaloader
+
+# Deliberately NOT here, unlike scrapping/requirements.txt:
+#   requests, pillow — the old pipeline downloaded every image to deduplicate by
+#   MD5 and filter on aspect ratio. One card per post removes both, and the
+#   image bytes are never fetched at all.

@@ -1,5 +1,6 @@
 import streamlit as st
 from init_db import db
+from image_proxy import fetch_image
 
 st.set_page_config(page_title="Hamster Editor", layout="wide")
 
@@ -27,9 +28,9 @@ try:
             ORDER BY name ASC;
         """
         pattern = f"%{search_query.strip()}%"
-        db.cursor.execute(query_str, (pattern, pattern))
+        db.run(query_str, (pattern, pattern))
     else:
-        db.cursor.execute('SELECT id, name, description, artist, url, rarity FROM "hamsters" ORDER BY name ASC;')
+        db.run('SELECT id, name, description, artist, url, rarity FROM "hamsters" ORDER BY name ASC;')
 
     records = db.cursor.fetchall()
 except Exception as e:
@@ -60,9 +61,12 @@ else:
                     img_col, field_col = st.columns([1, 2])
 
                     with img_col:
-                        try:
-                            st.image(url, use_container_width=True)
-                        except Exception:
+                        # Fetched server-side: the CDN sets cross-origin-resource-policy:
+                        # same-origin, so a browser refuses st.image(url). See image_proxy.
+                        image_bytes = fetch_image(url)
+                        if image_bytes:
+                            st.image(image_bytes, use_container_width=True)
+                        else:
                             st.warning("⚠️ Image load error")
                         st.caption(f"**Rarity:** `{rarity or 'N/A'}`")
                         st.caption(f"**Artist:** {artist}")

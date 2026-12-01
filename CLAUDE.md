@@ -1,0 +1,166 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Hamstermind is a gacha card-collecting game. Cards are hamster memes by Instagram artist
+`@almarts27`, and rarity is derived from each post's real like count. Android (Kotlin/Compose)
++ REST API (Hono/TypeScript/Kysely) + PostgreSQL. Course project for ADMD, Chung-Ang University.
+
+## Commands
+
+### Database
+
+```bash
+docker compose up -d db              # postgres only
+docker compose up -d                 # postgres, then the api once it is healthy
+./scripts/db-reset.sh                # rebuild from scratch, asks for confirmation
+./scripts/db-reset.sh --yes          # same, unattended
+
+docker compose exec db psql -U root -d hamstermind_db -c '\dt'
+docker compose exec -T db psql -U root -d hamstermind_db < database/checks/check-schema.sql
+```
+
+`cp database/.env.example database/.env` is required once before the first start, or Compose
+fails with a bare "env file not found" that names no variable.
+
+### API
+
+```bash
+cd api && npm install
+npm run dev          # tsx watch, reloads on save
+MOCK=1 npm run dev   # serve fixtures, no Postgres needed  <- see "Two modes" below
+npm test             # vitest
+npm run typecheck    # tsc over src/ and tests/
+npm run db:types     # regenerate src/db-types.ts FROM THE LIVE DATABASE
+npx vitest run tests/auth-middleware.test.ts   # a single test file
+```
+
+`cp api/.env.example api/.env` once. The server refuses to start on an invalid environment and
+names the offending variable; `JWT_SECRET` needs 32+ characters.
+
+### Python tooling
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r scraping/requirements.txt
+.venv/bin/python scraping/build_dataset.py --dry-run     # preview, writes nothing
+.venv/bin/python scraping/build_dataset.py               # apply; needs no network
+cd scrapping && ../.venv/bin/streamlit run app.py --server.port 8501
+```
+
+## The things that cost hours if you don't know them
+
+**`docker-entrypoint-initdb.d` runs once, ever.** `database/scripts/` is mounted there, so
+editing `00_schemas.sql`, `01_fill.sql` or a CSV in `database/data/` changes **nothing** while
+the volume exists. Always go through `./scripts/db-reset.sh`, which does the `down -v` for you.
+Never put a verification query in `database/scripts/` — that folder is executed on startup;
+assertions belong in `database/checks/`.
+
+**The seed CSV is the source of truth, not the database.** `database/data/hamsters.csv` is what
+`01_fill.sql` loads, and the database is disposable. A card deleted or renamed through a
+Streamlit app lives only in the database until the seed is re-exported, and the next reset
+silently brings it back. The export is the 📤 button in `scrapping/app.py`, or:
+
+```bash
+docker compose exec -T db psql -U root -d hamstermind_db \
+  -c "COPY (SELECT id,name,description,artist,url,source,rarity FROM \"hamsters\" ORDER BY id)
+      TO STDOUT WITH CSV HEADER" > database/data/hamsters.csv
+```
+
+Export through Postgres, never by string concatenation: the captions are multi-line and must
+stay correctly quoted. After changing the row count, update `EXPECTED_CARDS` in
+`scripts/db-reset.sh` (the export button does this for you).
+
+**Each checkout is its own Compose project.** From a directory named `Hamstermind-leo` the
+volume is `hamstermind-leo_pgdata`, not `hamstermind_pgdata`. So `down -v` here never touches a
+sibling clone's data — and bringing this one up gives a *separate* database, seeded from this
+checkout's CSV.
+
+**Schema changes have an order.** `src/db-types.ts` is generated from the **live database**, not
+from the SQL files. SQL is the source of truth, the types are derived:
+
+```
+edit database/scripts/00_schemas.sql  ->  ./scripts/db-reset.sh  ->  npm run db:types
+```
+
+## Two modes, and why mock cannot run in Docker
+
+The 12 endpoints are **declared in OpenAPI but not implemented** (issue 3.4; the real handlers
+are EPIC-4 to EPIC-7). Consequences when you run the API for real:
+
+- every one of the 12 paths answers `404 NOT_FOUND`
+- an unknown path requested **without** a token answers `401`, not `404`, because
+  `app.use('*', auth)` runs before routing resolves
+
+`MOCK=1` serves fixtures from `src/mock/` instead, which is how anyone sees the API work. It
+**cannot run in the container**: `docker-compose.yaml` forces `NODE_ENV=production` and
+`src/env.ts` has `.refine(e => !(e.NODE_ENV === 'production' && e.MOCK))`. Stop the `api`
+service and use `MOCK=1 npm run dev` locally. "See it working" and "run it in Docker" are
+mutually exclusive today.
+
+The OpenAPI document is served at `/docs` (Swagger UI) and `/openapi.json`. It is **frozen** —
+all three team members code against it. Changing it costs the other two people work: edit the
+spec in `api/src/routes/` first, then tell the team.
+
+## Data model and its live quirks
+
+Eight tables: `user`, `hamsters`, `collection`, `tag`, `hamster_tag`, `pack_opening`,
+`pack_opening_card`, `showcase_slot`.
+
+**One card per Instagram post.** 288 posts, 280 cards after 8 were rejected by hand. Card id is
+`uuid5(DNS_NAMESPACE, post.shortcode)`, so rebuilding the dataset is idempotent and never
+orphans a collection. Earlier the pipeline made one card per *image*, which gave carousels
+several cards sharing one like count — a single carousel produced 11 of 22 legendaries.
+
+**`hamsters.url` is derived, never scraped:**
+`https://www.instagram.com/p/<shortcode>/media/?size=l`. Unsigned, no expiry, resolved by
+Instagram per request, so it never needs refreshing. It replaced signed
+`scontent-*.cdninstagram.com` URLs that died after ~4 days. Up to 640×640 but usually 320×320.
+
+> The CDN sends `cross-origin-resource-policy: same-origin`, so **browsers refuse these images
+> cross-origin** — true of the old signed URLs too. Android/Coil is unaffected (CORP is a
+> browser policy). Any web client must proxy through its own origin, as
+> `scrapping/image_proxy.py` does for the Streamlit apps.
+
+**`likes` is NULL on all 280 cards and needs an Instagram login.** Anonymous post metadata has
+been refused since ~Nov 2026 — Instaloader 4.16 raises
+`BadResponseException: Fetching Post metadata failed`, and `profile.get_posts()` fails too. So
+`build_dataset.py --with-likes` needs `instaloader --login <throwaway-account>` plus
+`INSTAGRAM_USER`; use a burner, scraping gets accounts banned. Rarity is therefore still the old
+carousel-derived split (145/86/39/10, common first) rather than a recomputation over 280
+cards, which would give ~140/84/42/14.
+
+**Tags are dropped from scope** (issues #6/#7/#8 closed). `tag` and `hamster_tag` stay in the
+schema, empty; `Hamster.tags` stays in the frozen contract and always serialises as `[]`, and
+`?tag=` stays a valid query parameter. Nothing was removed, so the decision is reversible.
+
+**Delete behaviour differs per table.** `collection` and `hamster_tag` cascade when a card is
+deleted; `pack_opening_card` and `showcase_slot` are `NO ACTION` and will **block** the delete
+once anyone owns or showcases that card.
+
+## Writing scripts in this repo
+
+Shell scripts follow `scripts/db-reset.sh`: `set -Eeuo pipefail`, `cd` to the repo root derived
+from `BASH_SOURCE` so the caller's directory never matters, `--yes` to skip confirmation and
+`--help` generated from the header comment, a `die()` that explains the fix rather than only the
+failure, and destructive steps gated behind an explicit confirmation.
+
+Python scripts in `scraping/` are standalone and take `--dry-run`. `scrapping/init_db.py`
+exposes a shared `db` handle that **reconnects** — use `db.run(sql, params)` for a standalone
+statement so it survives a `db-reset.sh` while an app is open, but keep `db.cursor.execute()`
+inside a multi-statement transaction, where a retry would replay only the failed statement.
+
+Comments in this codebase explain *why*, especially where a naive reading would get it wrong
+(see the header of `scripts/db-reset.sh` or `scrapping/image_proxy.py`). Match that.
+
+## Conventions
+
+- [Conventional Commits](https://www.conventionalcommits.org/): `feat(api): …`, `fix(db): …`,
+  `docs: …`, `chore: …`
+- **Subject line only, no body and no trailer.** This includes no `Co-Authored-By` line.
+- One commit per ticket as a rule, one branch per phase
+- The GitHub issues are the backlog and the spec: 8 epics, ~70 tickets, labelled `phase:0`
+  through `phase:3` and by owner — `owner:A` (backend/infra, most of EPIC-2 and EPIC-3),
+  `owner:B` (Android auth + pack opening), `owner:C` (inventory + profile/showcase screens),
+  `owner:D` (EPIC-1, the dataset). Acceptance criteria are meant to be checked off, not skimmed.
+- Before picking up a ticket, check its `owner:` label. Phase 0 is closed out except EPIC-1's
+  like counts (#4, #5), which need an Instagram login and belong to `owner:D`.

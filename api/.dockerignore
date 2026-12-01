@@ -1,0 +1,19 @@
+# Keeping these out is not just about image size:
+#
+# node_modules would ship native binaries built for the host's libc, and .env
+# would bake one developer's secrets into an image.
+
+node_modules
+dist
+.env
+.env.*
+tests
+vitest.config.ts
+tsconfig.test.json
+README.md
+*.log
+npm-debug.log*
+.git
+.gitignore
+Dockerfile
+.dockerignore

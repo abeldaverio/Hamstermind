@@ -1,0 +1,20 @@
+# Python dependencies for the scrapping/ folder.
+#
+#     python3 -m venv .venv && source .venv/bin/activate
+#     pip install -r scrapping/requirements.txt
+
+# Instagram access: main.py, add_rarity.py (and build_dataset.py, issue 1.1)
+instaloader
+
+# Postgres driver used by init_db.py, which every other script imports.
+# The -binary wheel avoids needing the libpq build headers (libpq-dev).
+psycopg2-binary
+
+# Streamlit editors: app.py (bulk delete), app_modify_name_and_desc.py
+streamlit
+
+# Only used by main.py, the legacy scraper: downloads each image and measures
+# its aspect ratio. Both go away with build_dataset.py (issue 1.1), which keeps
+# one card per post and therefore needs neither the download nor Pillow.
+requests
+pillow
