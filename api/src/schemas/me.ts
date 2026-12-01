@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { EmailSchema, PseudoSchema } from './identity.js';
 import { CompletionSchema } from './user.js';
 
 export const MeSchema = z
@@ -23,8 +24,10 @@ export const MeSchema = z
  */
 export const PatchMeBodySchema = z
   .object({
-    pseudo: z.string().min(3).max(255).optional(),
-    email: z.email().optional(),
+    // Same rules as registration: a pseudo that cannot be reached through
+    // GET /users/{pseudo} must not be creatable by renaming either.
+    pseudo: PseudoSchema.optional(),
+    email: EmailSchema.optional(),
     showcase_title: z.string().max(128).nullable().optional(),
     current_password: z.string().min(1).optional(),
     new_password: z.string().min(8).max(200).optional(),
