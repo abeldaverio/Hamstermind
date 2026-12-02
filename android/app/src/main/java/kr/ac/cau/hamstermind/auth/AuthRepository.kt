@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import kr.ac.cau.hamstermind.net.ApiResult
 import kr.ac.cau.hamstermind.net.HamstermindApi
 import kr.ac.cau.hamstermind.net.dto.AuthResponse
+import kr.ac.cau.hamstermind.net.dto.LoginRequest
 import kr.ac.cau.hamstermind.net.dto.RegisterRequest
 import kr.ac.cau.hamstermind.net.dto.UserDto
 
@@ -18,6 +19,7 @@ import kr.ac.cau.hamstermind.net.dto.UserDto
  */
 interface AuthRepository {
     suspend fun register(email: String, pseudo: String, password: String): ApiResult<UserDto>
+    suspend fun login(email: String, password: String): ApiResult<UserDto>
 }
 
 class ApiAuthRepository(
@@ -29,6 +31,9 @@ class ApiAuthRepository(
 
     override suspend fun register(email: String, pseudo: String, password: String): ApiResult<UserDto> =
         api.register(RegisterRequest(email = email, pseudo = pseudo, password = password)).storeToken()
+
+    override suspend fun login(email: String, password: String): ApiResult<UserDto> =
+        api.login(LoginRequest(email = email, password = password)).storeToken()
 
     private suspend fun ApiResult<AuthResponse>.storeToken(): ApiResult<UserDto> = when (this) {
         is ApiResult.Success -> {

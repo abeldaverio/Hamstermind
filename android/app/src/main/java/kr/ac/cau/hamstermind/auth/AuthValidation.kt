@@ -48,7 +48,14 @@ object AuthValidation {
         else -> null
     }
 
-    /** For a password being CHOSEN. Login (#30) only checks it is non-empty. */
+    /** For a password being CHOSEN. Login only checks it is non-empty, see [loginField]. */
+    /**
+     * Login checks a field is filled in and nothing else: no email format, no
+     * password length. An account created before a rule tightened must stay
+     * reachable from its own login screen.
+     */
+    fun loginField(value: String): FieldError? = if (value.isEmpty()) FieldError.REQUIRED else null
+
     fun newPassword(password: String): FieldError? = when {
         password.isEmpty() -> FieldError.REQUIRED
         password.length < PASSWORD_MIN -> FieldError.PASSWORD_TOO_SHORT
@@ -76,6 +83,14 @@ enum class FieldError {
 
 /** A problem that belongs to no field, shown above the form. */
 sealed interface FormError {
+    /**
+     * Login refused. One message for a wrong password and for an unknown
+     * email, never attached to a field: the server deliberately does not say
+     * which one is wrong (4.2), and guessing here would rebuild the
+     * account-enumeration oracle it closes.
+     */
+    data object InvalidCredentials : FormError
+
     /** NetworkError: the request never got an answer. Retryable. */
     data object ServerUnreachable : FormError
 

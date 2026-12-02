@@ -1,19 +1,26 @@
 <resources>
     <string name="app_name">Hamstermind</string>
     <string name="placeholder_subtitle">Scaffold ready — inventory screen is #47</string>
-    <string name="placeholder_logged_in">Account created — the booster screen is #38</string>
+    <string name="placeholder_logged_in">Signed in — the booster screen is #38</string>
+
+    <!-- Shared by Register and Login -->
+    <string name="field_email">Email</string>
+    <string name="field_password">Password</string>
 
     <!-- Register (#29) -->
     <string name="register_title">Create your account</string>
-    <string name="register_email">Email</string>
     <string name="register_pseudo">Pseudo</string>
     <string name="register_pseudo_hint">3 to 24 letters, digits, - or _</string>
-    <string name="register_password">Password</string>
     <string name="register_password_hint">At least 8 characters</string>
     <string name="register_submit">Create account</string>
     <string name="register_go_to_login">Already have an account? Log in</string>
     <string name="password_show">Show</string>
     <string name="password_hide">Hide</string>
+
+    <!-- Login (#30) -->
+    <string name="login_title">Log in to your account</string>
+    <string name="login_submit">Log in</string>
+    <string name="login_go_to_register">No account yet? Create one</string>
 
     <!-- Field errors: shown under the field concerned -->
     <string name="error_required">Required</string>
@@ -27,6 +34,9 @@
     <string name="error_password_too_long">At most 200 characters</string>
 
     <!-- Form errors: shown above the form -->
+    <!-- Deliberately one message for a wrong password AND an unknown email:
+         the server does not say which, and neither may the app. -->
+    <string name="error_invalid_credentials">Incorrect email or password</string>
     <string name="error_server_unreachable">Server unreachable. Check your connection.</string>
     <string name="error_server_rejected">The server refused these details. Check them and try again.</string>
     <string name="error_unexpected">Something went wrong (error %1$d). Try again later.</string>

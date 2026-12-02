@@ -47,6 +47,8 @@ class RegisterEndToEndTest {
         }
         assumeTrue("API not running on the host", up)
         app.tokens.clear()
+        // The app opens on Login.
+        compose.onNodeWithText("No account yet? Create one").performClick()
     }
 
     private fun fillAndSubmit(email: String, pseudo: String) {
@@ -77,9 +79,9 @@ class RegisterEndToEndTest {
     fun validRegistrationStoresTheTokenAndMovesOn() {
         fillAndSubmit("fresh@example.com", "fresh_user")
         compose.waitUntil(5000) {
-            compose.onAllNodesWithText("Account created", substring = true).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Signed in", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Account created", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Signed in", substring = true).assertIsDisplayed()
         assertNotNull(app.tokens.get())
         app.tokens.clear()
     }

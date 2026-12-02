@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kr.ac.cau.hamstermind.auth.LoginRoute
 import kr.ac.cau.hamstermind.auth.RegisterRoute
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
 
@@ -42,20 +43,26 @@ class MainActivity : ComponentActivity() {
                     // insets. Dropping it is the usual reason content sits
                     // under the system bars in edge-to-edge mode.
                     //
-                    // A two-state switch until the real navigation and session
-                    // handling of #31 replaces it.
-                    var registered by rememberSaveable { mutableStateOf(false) }
-                    if (registered) {
-                        Placeholder(
-                            subtitle = stringResource(R.string.placeholder_logged_in),
-                            modifier = Modifier.padding(innerPadding),
+                    // A plain switch until the real navigation and session
+                    // handling of #31 replaces it. Login <-> Register swap one
+                    // for the other rather than stacking, so back leaves the
+                    // app instead of walking through every round trip.
+                    var screen by rememberSaveable { mutableStateOf(StartScreen.LOGIN) }
+                    val padding = Modifier.padding(innerPadding)
+                    when (screen) {
+                        StartScreen.LOGIN -> LoginRoute(
+                            onLoggedIn = { screen = StartScreen.SIGNED_IN },
+                            onGoToRegister = { screen = StartScreen.REGISTER },
+                            modifier = padding,
                         )
-                    } else {
-                        RegisterRoute(
-                            onRegistered = { registered = true },
-                            // The Login screen is #30.
-                            onGoToLogin = {},
-                            modifier = Modifier.padding(innerPadding),
+                        StartScreen.REGISTER -> RegisterRoute(
+                            onRegistered = { screen = StartScreen.SIGNED_IN },
+                            onGoToLogin = { screen = StartScreen.LOGIN },
+                            modifier = padding,
+                        )
+                        StartScreen.SIGNED_IN -> Placeholder(
+                            subtitle = stringResource(R.string.placeholder_logged_in),
+                            modifier = padding,
                         )
                     }
                 }
@@ -63,6 +70,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** The three places the app can be until #31 brings real navigation. */
+private enum class StartScreen { LOGIN, REGISTER, SIGNED_IN }
 
 /**
  * Stands in for the logged-in screen (the booster screen, #38) until it exists.

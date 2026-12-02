@@ -59,4 +59,24 @@ class ApiAuthRepositoryTest {
         assertEquals(ApiErrorCode.EMAIL_TAKEN, (result as ApiResult.ApiError).code)
         assertNull(tokens.get())
     }
+
+    @Test
+    fun `a successful login stores the token`() = runBlocking {
+        respond(200, """{ "token": "eyJ.login", "user": { "id": "1", "pseudo": "gauthier", "email": "a@b.com" } }""")
+
+        repo.login("a@b.com", "password")
+
+        assertEquals("eyJ.login", tokens.get())
+        assertEquals("/auth/login", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun `a refused login stores nothing`() = runBlocking {
+        respond(401, """{ "code": "INVALID_CREDENTIALS", "message": "x" }""")
+
+        val result = repo.login("a@b.com", "wrong")
+
+        assertEquals(ApiErrorCode.INVALID_CREDENTIALS, (result as ApiResult.ApiError).code)
+        assertNull(tokens.get())
+    }
 }

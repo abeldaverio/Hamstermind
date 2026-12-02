@@ -72,4 +72,12 @@ class AuthValidationTest {
         assertNull(AuthValidation.newPassword("p".repeat(200)))
         assertEquals(FieldError.PASSWORD_TOO_LONG, AuthValidation.newPassword("p".repeat(201)))
     }
+
+    @Test
+    fun `login only requires the fields to be filled in`() {
+        assertEquals(FieldError.REQUIRED, AuthValidation.loginField(""))
+        // What Register would refuse, login lets through: old accounts must stay reachable.
+        assertNull(AuthValidation.loginField("not-an-email"))
+        assertNull(AuthValidation.loginField("abc"))
+    }
 }

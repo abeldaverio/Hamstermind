@@ -33,6 +33,9 @@ class RegisterViewModelTest {
             gate?.await()
             return next
         }
+
+        override suspend fun login(email: String, password: String): ApiResult<UserDto> =
+            error("not used on the Register screen")
     }
 
     private val auth = FakeAuth()
