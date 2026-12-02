@@ -92,7 +92,10 @@ class BoosterViewModel(
         if (refreshing?.isActive == true) return
         refreshing = viewModelScope.launch {
             when (val result = loadMe()) {
-                is ApiResult.Success -> applyServer(result.data.packCredit, result.data.nextPackInSeconds)
+                is ApiResult.Success -> {
+                    _state.update { it.copy(pseudo = result.data.pseudo) }
+                    applyServer(result.data.packCredit, result.data.nextPackInSeconds)
+                }
                 is ApiResult.NetworkError -> _state.update {
                     it.copy(loading = false, awaitingServer = false, error = BoosterError.ServerUnreachable)
                 }

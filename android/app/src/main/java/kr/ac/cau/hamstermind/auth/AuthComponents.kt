@@ -90,6 +90,9 @@ internal fun PasswordField(
     contentType: ContentType,
     testTag: String,
     @StringRes supportingText: Int? = null,
+    @StringRes label: Int = R.string.field_password,
+    /** Next on a field that has another one after it (Settings' password block). */
+    imeAction: ImeAction = ImeAction.Done,
 ) {
     // UI-only, so rememberSaveable rather than the ViewModel: it survives a
     // rotation and nothing else needs to know.
@@ -99,7 +102,7 @@ internal fun PasswordField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(R.string.field_password)) },
+        label = { Text(stringResource(label)) },
         isError = error != null,
         supportingText = support?.let { { Text(stringResource(it)) } },
         singleLine = true,
@@ -115,7 +118,7 @@ internal fun PasswordField(
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Password,
             autoCorrectEnabled = false,
-            imeAction = ImeAction.Done,
+            imeAction = imeAction,
         ),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier
@@ -132,10 +135,11 @@ internal fun SubmitButton(
     isSubmitting: Boolean,
     onClick: () -> Unit,
     testTag: String,
+    enabled: Boolean = true,
 ) {
     Button(
         onClick = onClick,
-        enabled = !isSubmitting,
+        enabled = enabled && !isSubmitting,
         modifier = Modifier
             .fillMaxWidth()
             .testTag(testTag),
@@ -197,6 +201,9 @@ internal fun FieldError.message(): Int = when (this) {
     FieldError.PSEUDO_TAKEN -> R.string.error_pseudo_taken
     FieldError.PASSWORD_TOO_SHORT -> R.string.error_password_too_short
     FieldError.PASSWORD_TOO_LONG -> R.string.error_password_too_long
+    FieldError.WRONG_PASSWORD -> R.string.error_wrong_password
+    FieldError.PASSWORD_MISMATCH -> R.string.error_password_mismatch
+    FieldError.TITLE_TOO_LONG -> R.string.error_title_too_long
 }
 
 /** The email field of both screens. */

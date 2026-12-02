@@ -13,6 +13,11 @@ const val PACK_CREDIT_CAP = 10
 data class BoosterUiState(
     /** Only the very first load: later refreshes keep the current values on screen. */
     val loading: Boolean = true,
+    /**
+     * From GET /me, re-read on every return to the screen: a pseudo changed in
+     * Settings shows here without a relaunch. Null until the first answer.
+     */
+    val pseudo: String? = null,
     val credit: Int = 0,
     /**
      * Seconds until the next credit, recomputed every tick from the server's

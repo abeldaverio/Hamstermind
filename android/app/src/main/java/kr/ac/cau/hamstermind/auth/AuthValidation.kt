@@ -19,6 +19,8 @@ object AuthValidation {
     const val PASSWORD_MIN = 8
     const val PASSWORD_MAX = 200
     const val EMAIL_MAX = 255
+    /** `showcase_title` in `api/src/schemas/me.ts`. */
+    const val SHOWCASE_TITLE_MAX = 128
 
     /**
      * zod 4's `z.email()` pattern, copied verbatim from
@@ -48,7 +50,6 @@ object AuthValidation {
         else -> null
     }
 
-    /** For a password being CHOSEN. Login only checks it is non-empty, see [loginField]. */
     /**
      * Login checks a field is filled in and nothing else: no email format, no
      * password length. An account created before a rule tightened must stay
@@ -56,12 +57,17 @@ object AuthValidation {
      */
     fun loginField(value: String): FieldError? = if (value.isEmpty()) FieldError.REQUIRED else null
 
+    /** For a password being CHOSEN. Login only checks it is non-empty, see [loginField]. */
     fun newPassword(password: String): FieldError? = when {
         password.isEmpty() -> FieldError.REQUIRED
         password.length < PASSWORD_MIN -> FieldError.PASSWORD_TOO_SHORT
         password.length > PASSWORD_MAX -> FieldError.PASSWORD_TOO_LONG
         else -> null
     }
+
+    /** Counted in UTF-16 units, like zod's `.max()` on a JS string. */
+    fun showcaseTitle(title: String): FieldError? =
+        if (title.length > SHOWCASE_TITLE_MAX) FieldError.TITLE_TOO_LONG else null
 }
 
 /**
@@ -79,6 +85,12 @@ enum class FieldError {
     PSEUDO_TAKEN,
     PASSWORD_TOO_SHORT,
     PASSWORD_TOO_LONG,
+    /** Settings (#67): the current password typed to confirm a change is wrong. */
+    WRONG_PASSWORD,
+    /** Settings (#67): the confirmation differs from the new password. */
+    PASSWORD_MISMATCH,
+    /** Settings (#67): showcase title over [AuthValidation.SHOWCASE_TITLE_MAX]. */
+    TITLE_TOO_LONG,
 }
 
 /** A problem that belongs to no field, shown above the form. */

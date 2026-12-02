@@ -25,6 +25,7 @@ import kr.ac.cau.hamstermind.auth.LoginRoute as LoginScreenRoute
 import kr.ac.cau.hamstermind.auth.RegisterRoute as RegisterScreenRoute
 import kr.ac.cau.hamstermind.auth.SessionState
 import kr.ac.cau.hamstermind.booster.BoosterRoute
+import kr.ac.cau.hamstermind.settings.SettingsRoute as SettingsScreenRoute
 
 /**
  * The navigation graph, driven by the [SessionState].
@@ -85,7 +86,21 @@ fun HamstermindNavHost(
             )
         }
         composable<HomeRoute> {
-            BoosterRoute(onLogout = onLogout)
+            BoosterRoute(
+                onLogout = onLogout,
+                onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<SettingsRoute> {
+            SettingsScreenRoute(
+                // Guarded: a double tap on Back would otherwise pop Home too
+                // and leave an empty screen.
+                onBack = { if (nav.currentDestination?.hasRoute<SettingsRoute>() == true) nav.popBackStack() },
+                // A deleted account ends the session like a logout does: the
+                // token is already wiped, the state change resets the back
+                // stack to Login, and nothing is left to call GET /me with it.
+                onAccountDeleted = onLogout,
+            )
         }
     }
 }

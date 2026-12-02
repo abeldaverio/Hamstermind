@@ -39,12 +39,15 @@ object BoosterTags {
     const val OPEN = "booster_open"
     const val ERROR = "booster_error"
     const val REFRESH = "booster_refresh"
+    const val SETTINGS = "booster_settings"
+    const val PSEUDO = "booster_pseudo"
 }
 
 /** The logged-in home screen (#38): how many boosters, and when the next one comes. */
 @Composable
 fun BoosterRoute(
     onLogout: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BoosterViewModel = viewModel(factory = BoosterViewModel.Factory),
 ) {
@@ -72,6 +75,7 @@ fun BoosterRoute(
         onDismissOpened = viewModel::dismissOpened,
         onRetry = viewModel::refresh,
         onLogout = onLogout,
+        onOpenSettings = onOpenSettings,
         modifier = modifier,
     )
 }
@@ -86,6 +90,7 @@ fun BoosterScreen(
     onRetry: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
 ) {
     // An opened pack takes the whole screen: the reveal, then the summary.
     val opened = state.opened
@@ -111,7 +116,18 @@ fun BoosterScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f),
             )
+            TextButton(onClick = onOpenSettings, modifier = Modifier.testTag(BoosterTags.SETTINGS)) {
+                Text(stringResource(R.string.action_settings))
+            }
             TextButton(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
+        }
+        state.pseudo?.let {
+            Text(
+                stringResource(R.string.booster_signed_in_as, it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(BoosterTags.PSEUDO),
+            )
         }
 
         state.error?.let { ErrorLine(it, onRetry) }

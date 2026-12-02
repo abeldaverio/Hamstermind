@@ -187,6 +187,46 @@ Two settings make the second row mean what it says:
 it: no screen here shows the collection, and the inventory (#47) loads it
 itself when opened.
 
+## Account settings (#67)
+
+`settings/` holds the Update and Delete of the account: pseudo, email and
+showcase title (`PATCH /me`, only the changed fields are sent), a password
+change, and the account deletion (`DELETE /me`).
+
+**Where it is reached from.** The ticket puts it under the profile, which is
+C's screen (#55) and does not exist yet. Until then a **Settings** button sits
+on the booster screen, next to Log out. The profile only has to call
+`nav.navigate(SettingsRoute)` to add its own entry.
+
+**The pseudo on the home screen.** The booster screen shows "Signed in as …",
+read from `GET /me` each time it comes back to the foreground, so a rename is
+visible as soon as Settings is closed. The profile header will get the same for
+free, provided it loads `GET /me` when it is shown.
+
+**Deletion** needs the dialog's own button and the password typed again; the
+button stays disabled while the field is empty. On the `204` the token is wiped
+**before** the screen hears about it (`ApiAccountRepository`), then the session
+goes to Login the way a logout does. Nothing is left to send a request with the
+dead token, so there is no "Session expired" message and no `GET /me` loop.
+
+**Telling a wrong password from a dead session.** `PATCH /me` and `DELETE /me`
+are `@ChecksPassword`: their `401` is not a logout, since a typo in the dialog
+must not end the session. But the server answers the same `401` when the token
+itself is dead (account deleted from another device, database reset), and the
+user would then be told "wrong password" forever. So a `401` on these two calls
+is followed by one `GET /me`: a `200` means the password was wrong, and a `401`
+goes through the usual interceptor, which ends the session. The same probe
+settles a deletion whose `204` was lost: the retry gets a `401` (the user no
+longer exists), the probe gets one too, and the app lands on Login.
+
+The two tests that need state (`SettingsEndToEndTest`: a rename visible on the
+home screen, and logging in again with a changed password) are **skipped on
+the mock**, which keeps no state. They run against the real API:
+
+```bash
+docker compose up -d db && cd api && npm run dev    # instead of MOCK=1
+```
+
 ## Layout
 
 ```
@@ -201,6 +241,7 @@ android/
 │       │   ├── auth/                 token storage, session, register and login screens
 │       │   ├── nav/                  navigation graph, driven by the session state
 │       │   ├── booster/              booster screen: credits, countdown, opening
+│       │   ├── settings/             account settings: edit profile, password, delete
 │       │   └── ui/theme/             Color/Type/Theme — placeholder palette, real one is #63
 │       ├── main/res/                 strings, window theme, adaptive launcher icon
 │       ├── debug/                    cleartext-to-localhost network config, debug only
