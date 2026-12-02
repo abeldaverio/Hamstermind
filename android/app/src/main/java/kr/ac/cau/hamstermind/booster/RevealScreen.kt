@@ -132,7 +132,7 @@ fun RevealScreen(
                     faceUp = faceUp,
                     visual = visual,
                     modifier = Modifier.width(cardWidth).testTag(RevealTags.CARD),
-                ) { HamsterCard(card.hamster, Modifier.fillMaxWidth()) }
+                ) { HamsterCard(card.hamster, Modifier.fillMaxWidth(), badge = card.badge()) }
             }
 
             Text(
@@ -268,3 +268,6 @@ private fun Progress(revealed: Int, total: Int, modifier: Modifier = Modifier) {
         }
     }
 }
+
+internal fun kr.ac.cau.hamstermind.net.dto.PackCardDto.badge(): CardBadge =
+    if (wasNew) CardBadge.NEW else CardBadge.DUPLICATE

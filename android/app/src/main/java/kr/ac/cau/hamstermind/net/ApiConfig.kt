@@ -21,4 +21,11 @@ object ApiConfig {
     const val CALL_TIMEOUT_SECONDS: Long = 12
     const val CONNECT_TIMEOUT_SECONDS: Long = 5
     const val READ_WRITE_TIMEOUT_SECONDS: Long = 10
+
+    /**
+     * For [NonIdempotent] calls. Comfortable on purpose: when such a call
+     * times out after the server has acted, the response is lost and the
+     * player loses what they paid for.
+     */
+    const val NON_IDEMPOTENT_TIMEOUT_SECONDS: Long = 30
 }

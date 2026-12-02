@@ -9,6 +9,7 @@ import kr.ac.cau.hamstermind.net.dto.Rarity
 import kr.ac.cau.hamstermind.net.dto.RegisterRequest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -194,5 +195,26 @@ class NetworkTest {
 
         assertEquals(ApiErrorCode.NO_PACK_AVAILABLE, result.code)
         assertEquals(0L, server.takeRequest().bodySize)
+    }
+
+    // --- NonIdempotent (#40) --------------------------------------------------
+
+    @Test
+    fun `a pack opening whose connection drops is never replayed`() = runBlocking {
+        // OkHttp only replays on a REUSED connection that turns out dead, so
+        // first put one in the pool.
+        respond(204)
+        api.clearShowcaseSlot(1)
+
+        // The server reads the request, then the connection dies before any
+        // response: the opening may well have happened server-side.
+        server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build())
+        // What a replay would get. It must never be asked for.
+        respond(200, """{ "pack_opening_id": "p", "opened_at": "x", "cards": [], "pack_credit_left": 0, "next_pack_in_seconds": 1 }""")
+
+        val result = api.openPack()
+
+        assertTrue("got $result", result is ApiResult.NetworkError)
+        assertEquals("one warm-up call + one opening, no replay", 2, server.requestCount)
     }
 }

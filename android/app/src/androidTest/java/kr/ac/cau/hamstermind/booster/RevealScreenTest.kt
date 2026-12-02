@@ -2,6 +2,8 @@ package kr.ac.cau.hamstermind.booster
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -100,6 +102,26 @@ class RevealScreenTest {
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithText("Your 5 cards").assertIsDisplayed()
         compose.onNodeWithText("2 boosters left").assertExists()
+    }
+
+    @Test
+    fun theSummaryMarksNewAndDuplicateCardsAndCountsTheNewOnes() {
+        compose.onNodeWithTag(RevealTags.SKIP).performClick()
+        compose.mainClock.advanceTimeBy(100)
+        // The pack has card 0 new and the 4 others already owned.
+        compose.onNodeWithTag(ResultTags.NEW_COUNT).assertTextEquals("1 new / 5")
+        assertEquals(1, compose.onAllNodesWithTag(CardTags.BADGE_NEW, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(4, compose.onAllNodesWithTag(CardTags.BADGE_DUPLICATE, useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun theRevealShowsTheBadgeOnEachCard() {
+        compose.onNodeWithTag(RevealTags.CARD, useUnmergedTree = true).performClick()
+        letTheFlipPlay(0)
+        compose.onNodeWithTag(CardTags.BADGE_NEW, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(RevealTags.CARD, useUnmergedTree = true).performClick()
+        letTheFlipPlay(1)
+        compose.onNodeWithTag(CardTags.BADGE_DUPLICATE, useUnmergedTree = true).assertExists()
     }
 
     @Test

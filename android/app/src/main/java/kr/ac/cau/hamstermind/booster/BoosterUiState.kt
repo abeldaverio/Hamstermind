@@ -48,10 +48,20 @@ data class BoosterUiState(
 enum class Stock { LOADING, AVAILABLE, FULL, EMPTY }
 
 sealed interface BoosterError {
-    /** No answer at all. */
+    /**
+     * No answer, and the request never left the phone (no network, server
+     * down): nothing was spent.
+     */
     data object ServerUnreachable : BoosterError
 
-    /** 409 NO_PACK_AVAILABLE: the local state was stale; the screen reloads. */
+    /**
+     * An opening was sent but its answer never came back. The server may have
+     * spent the credit and recorded the cards. NOT retried, ever: see the
+     * Android README, "A pack opening whose response is lost".
+     */
+    data object MaybeOpened : BoosterError
+
+    /** 409 NO_PACK_AVAILABLE: the normal state between two credits; the screen reloads. */
     data object NoPackAvailable : BoosterError
 
     data class Unexpected(val httpStatus: Int) : BoosterError

@@ -1,6 +1,10 @@
 package kr.ac.cau.hamstermind.booster
 
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -237,17 +241,64 @@ class BoosterViewModelTest {
     }
 
     @Test
-    fun `a network error on opening is never retried automatically`() = runTest(dispatcher) {
+    fun `no network before the tap is a plain network error, nothing spent`() = runTest(dispatcher) {
         val server = FakeServer(credit = 3, nextInSeconds = 412)
-        server.openAnswer = ApiResult.NetworkError(IOException("down"))
+        server.openAnswer = ApiResult.NetworkError(ConnectException("Network is unreachable"))
         val vm = started(server)
 
         vm.openPack(); runCurrent()
-        advanceTimeBy(30_000); runCurrent()
 
-        assertEquals(1, server.openCalls)
-        assertEquals(BoosterError.ServerUnreachable, vm.state.value.error)
+        with(vm.state.value) {
+            assertEquals(BoosterError.ServerUnreachable, error)
+            assertEquals("no credit decremented in the display", 3, credit)
+            assertFalse(opening)
+        }
         stop(vm)
+    }
+
+    @Test
+    fun `a lost response is maybe-opened, never retried, never stuck`() = runTest(dispatcher) {
+        val server = FakeServer(credit = 3, nextInSeconds = 412)
+        server.openAnswer = ApiResult.NetworkError(SocketTimeoutException("timeout"))
+        val vm = started(server)
+
+        vm.openPack(); runCurrent()
+        advanceTimeBy(60_000); runCurrent()
+
+        with(vm.state.value) {
+            assertEquals(BoosterError.MaybeOpened, error)
+            assertFalse("not stuck on a spinner", opening)
+            assertEquals("the server alone can say what is left", 3, credit)
+        }
+        assertEquals(1, server.openCalls)
+        stop(vm)
+    }
+
+    @Test
+    fun `refresh after a lost response shows the server's credit and clears the warning`() = runTest(dispatcher) {
+        val server = FakeServer(credit = 3, nextInSeconds = 412)
+        server.openAnswer = ApiResult.NetworkError(IOException("unexpected end of stream"))
+        val vm = started(server)
+        vm.openPack(); runCurrent()
+        assertEquals(BoosterError.MaybeOpened, vm.state.value.error)
+
+        server.credit = 2 // it had gone through
+        vm.refresh(); runCurrent()
+
+        assertNull(vm.state.value.error)
+        assertEquals(2, vm.state.value.credit)
+        assertEquals("Refresh never re-sends the opening", 1, server.openCalls)
+        stop(vm)
+    }
+
+    @Test
+    fun `which failures certainly never reached the server`() {
+        assertTrue(ConnectException().requestNeverLeft())
+        assertTrue(UnknownHostException().requestNeverLeft())
+        assertTrue(NoRouteToHostException().requestNeverLeft())
+        assertFalse(SocketTimeoutException().requestNeverLeft())
+        assertFalse(IOException("unexpected end of stream").requestNeverLeft())
+        assertFalse(java.net.SocketException("Connection reset").requestNeverLeft())
     }
 
     @Test

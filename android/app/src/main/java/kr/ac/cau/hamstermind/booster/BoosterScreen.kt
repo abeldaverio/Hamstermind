@@ -37,6 +37,8 @@ object BoosterTags {
     const val STOCK = "booster_stock"
     const val COUNTDOWN = "booster_countdown"
     const val OPEN = "booster_open"
+    const val ERROR = "booster_error"
+    const val REFRESH = "booster_refresh"
 }
 
 /** The logged-in home screen (#38): how many boosters, and when the next one comes. */
@@ -188,15 +190,24 @@ private fun ErrorLine(error: BoosterError, onRetry: () -> Unit) {
         Text(
             text = when (error) {
                 BoosterError.ServerUnreachable -> stringResource(R.string.error_server_unreachable)
+                BoosterError.MaybeOpened -> stringResource(R.string.booster_error_maybe_opened)
                 BoosterError.NoPackAvailable -> stringResource(R.string.booster_error_none)
                 is BoosterError.Unexpected -> stringResource(R.string.error_unexpected, error.httpStatus)
             },
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag(BoosterTags.ERROR),
         )
-        if (error == BoosterError.ServerUnreachable) {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+        // Retry and Refresh both ask GET /me again; neither ever re-sends an
+        // opening. "Refresh" for the lost opening, since nothing is retried.
+        when (error) {
+            BoosterError.ServerUnreachable ->
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+            BoosterError.MaybeOpened ->
+                TextButton(onClick = onRetry, modifier = Modifier.testTag(BoosterTags.REFRESH)) {
+                    Text(stringResource(R.string.action_refresh))
+                }
+            else -> Unit
         }
     }
 }

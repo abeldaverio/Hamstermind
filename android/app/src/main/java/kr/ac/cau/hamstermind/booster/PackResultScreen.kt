@@ -24,6 +24,7 @@ import kr.ac.cau.hamstermind.net.dto.PackOpeningDto
 
 object ResultTags {
     const val DONE = "result_done"
+    const val NEW_COUNT = "result_new_count"
 }
 
 /**
@@ -46,9 +47,18 @@ fun PackResultScreen(
         modifier = modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(stringResource(R.string.booster_opened_title), style = MaterialTheme.typography.headlineSmall)
+            Column {
+                Text(stringResource(R.string.booster_opened_title), style = MaterialTheme.typography.headlineSmall)
+                // Counted from the response, never from the local collection.
+                Text(
+                    stringResource(R.string.result_new_count, pack.cards.count { it.wasNew }, pack.cards.size),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag(ResultTags.NEW_COUNT),
+                )
+            }
         }
-        items(pack.cards) { card -> HamsterCard(card.hamster, compact = true) }
+        items(pack.cards) { card -> HamsterCard(card.hamster, compact = true, badge = card.badge()) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(

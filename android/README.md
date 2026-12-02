@@ -139,6 +139,54 @@ and has no idea AGP pins Kotlin. They move when AGP moves: AGP 9.6 ships
 Kotlin 2.4.20, so bump `agp`, `kotlin` and `kotlinxSerialization` in
 `gradle/libs.versions.toml` together, never one alone.
 
+## A pack opening whose response is lost
+
+`POST /me/packs/open` spends a credit and writes the cards server-side. If
+the response never comes back, the app cannot know whether that happened.
+The endpoint has no idempotency key, so a retry cannot be told apart from a
+second opening.
+
+**Decision: the opening is never retried, by anyone.**
+
+- **Not by the app.** On a network failure the ViewModel shows a message and
+  stops there. It never sends the opening again on its own.
+- **Not by OkHttp.** `openPack` is marked `@NonIdempotent` (`net/`), which
+  gives it a client with `retryOnConnectionFailure = false`.
+  `NetworkTest` checks that a dropped connection is not replayed. That test
+  fails if the retries are switched back on.
+- **Not by a generic retry interceptor.** Never add one to `net/`: it would
+  retry this call too.
+
+**Why:** a retry after a lost response spends a **second** credit, for a pack
+the player believes is the first. Losing one booster is the lesser harm,
+because the timer gives one back within 10 minutes. Spending two is worse.
+
+**What the player sees** depends on whether the request can have reached the
+server:
+
+| Failure | Message | Credit shown |
+|---|---|---|
+| The connection could not even be made (airplane mode before the tap, server down): `ConnectException`, `UnknownHostException`, `NoRouteToHostException` | "Server unreachable", with **Retry** | unchanged: nothing was spent |
+| Anything after the request left (timeout, connection reset, response cut off) | "Connection lost during the opening. It may have gone through: check your inventory before opening another one.", with **Refresh** | unchanged until the server says otherwise |
+
+**Retry** and **Refresh** only call `GET /me`, never the opening. After that,
+the credit on screen is the server's own.
+
+Two settings make the second row mean what it says:
+
+- **A fresh connection for every opening.** The `@NonIdempotent` client keeps
+  no idle connections. When it reused pooled ones, an opening sent just as
+  Node closed an idle socket (its keep-alive timeout is 5 s) failed without
+  ever being processed. The player was then told it "may have gone through"
+  for nothing. This was reproduced on the emulator, and it is gone with fresh
+  connections (4 openings out of 4 succeeded around the 5 s mark).
+- **A 30 s timeout on this call** (12 s elsewhere). A short timeout on a call
+  that succeeds server-side is exactly how a response gets lost.
+
+`GET /me/collection` is not called by Refresh, although the ticket suggests
+it: no screen here shows the collection, and the inventory (#47) loads it
+itself when opened.
+
 ## Layout
 
 ```

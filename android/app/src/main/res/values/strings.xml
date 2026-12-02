@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Hamstermind</string>
 
     <!-- Session (#31) -->
@@ -21,7 +21,15 @@
     <string name="booster_open">Open a booster</string>
     <string name="booster_opened_title">Your 5 cards</string>
     <string name="booster_done">Done</string>
-    <string name="booster_error_none">No booster available yet.</string>
+    <!-- 409: the normal state between two credits, so a neutral tone. -->
+    <string name="booster_error_none">No booster available yet. Your stock has been updated.</string>
+    <string name="booster_error_maybe_opened">Connection lost during the opening. It may have gone through: check your inventory before opening another one.</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="badge_new">NEW</string>
+    <string name="badge_duplicate">Duplicate</string>
+    <!-- Not a plural: "new" is an adjective and does not change ("1 new / 5",
+         "3 new / 5"), which lint's PluralsCandidate cannot know. -->
+    <string name="result_new_count" tools:ignore="PluralsCandidate">%1$d new / %2$d</string>
     <string name="reveal_skip">Skip</string>
     <string name="reveal_tap_open">Tap to reveal</string>
     <string name="reveal_tap_next">Tap to continue</string>

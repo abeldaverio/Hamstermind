@@ -1,6 +1,10 @@
 package kr.ac.cau.hamstermind.booster
 
 import android.os.SystemClock
+import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -45,6 +49,15 @@ import kr.ac.cau.hamstermind.net.dto.PackOpeningDto
  * [onStop], so it survives recompositions and rotations and does not run
  * while the app is in the background.
  */
+/**
+ * Whether a failed call certainly never reached the server: the connection
+ * itself could not be made (no network, airplane mode, nothing listening,
+ * unknown host). Anything else — a timeout, a connection reset, a response cut
+ * off — may have happened after the server acted on the request.
+ */
+internal fun IOException.requestNeverLeft(): Boolean =
+    this is ConnectException || this is UnknownHostException || this is NoRouteToHostException
+
 class BoosterViewModel(
     private val loadMe: suspend () -> ApiResult<MeDto>,
     private val openPackCall: suspend () -> ApiResult<PackOpeningDto>,
@@ -126,11 +139,22 @@ class BoosterViewModel(
                     // A 409 almost always means the shown credit was stale.
                     if (result.code == ApiErrorCode.NO_PACK_AVAILABLE) refresh()
                 }
-                // Never retried automatically: the opening spends a credit, and
-                // the first attempt may well have gone through (the full
-                // handling of this case is #40).
+                // NEVER retried, automatically or otherwise: the opening spends
+                // a credit, and if the request reached the server the credit
+                // is gone and the cards are recorded. A retry would spend a
+                // second credit for a pack the player believes is the first.
+                // Whether it can have reached the server decides the message;
+                // the credit shown is left alone either way, only the server
+                // can say what it is now (the Refresh button asks it).
                 is ApiResult.NetworkError -> _state.update {
-                    it.copy(opening = false, error = BoosterError.ServerUnreachable)
+                    it.copy(
+                        opening = false,
+                        error = if (result.cause.requestNeverLeft()) {
+                            BoosterError.ServerUnreachable
+                        } else {
+                            BoosterError.MaybeOpened
+                        },
+                    )
                 }
             }
         }
@@ -169,7 +193,13 @@ class BoosterViewModel(
                 credit = credit,
                 secondsLeft = secondsLeft(),
                 awaitingServer = false,
-                error = if (it.error == BoosterError.ServerUnreachable) null else it.error,
+                // The server answered: a connectivity message is now stale,
+                // and so is "maybe opened", since the credit shown is the
+                // server's own.
+                error = when (it.error) {
+                    BoosterError.ServerUnreachable, BoosterError.MaybeOpened -> null
+                    else -> it.error
+                },
             )
         }
     }

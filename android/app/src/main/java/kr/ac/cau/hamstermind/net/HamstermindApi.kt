@@ -103,7 +103,9 @@ interface HamstermindApi {
      * 200, always 5 cards. Errors: NO_PACK_AVAILABLE (409).
      * No body, by contract. Spends a credit: never retry it automatically
      * after a NetworkError, the first attempt may have gone through (#40).
+     * [NonIdempotent]: OkHttp will not replay it either.
      */
+    @NonIdempotent
     @POST("me/packs/open")
     suspend fun openPack(): ApiResult<PackOpeningDto>
 
