@@ -1,4 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
+import { PseudoSchema } from '../schemas/identity.js';
 import { PublicProfileSchema, SHOWCASE_EXAMPLE } from '../schemas/showcase.js';
 import { errorResponse } from './_shared.js';
 
@@ -12,7 +13,10 @@ export const getPublicProfileRoute = createRoute({
   operationId: 'getPublicProfile',
   tags: ['users'],
   summary: "Another player's public profile and showcase. No auth.",
-  request: { params: z.object({ pseudo: z.string().min(3).max(255) }) },
+  // The same PseudoSchema as registration, so a value this parameter accepts
+  // is always a value that could have been registered: a 404 here means "no
+  // such player", never "that pseudo was never storable in the first place".
+  request: { params: z.object({ pseudo: PseudoSchema }) },
   responses: {
     200: {
       description: 'The public profile. Read-only: nobody edits another player’s showcase.',

@@ -228,6 +228,233 @@ come out as a 500, and the app would show a server outage where it should show
 > `404 NOT_FOUND` as documented. Worth knowing when a typo'd URL gives you an
 > unexpected 401.
 
+### Identity: the rules on `pseudo` and `email`
+
+Settled in issue 4.1 and enforced by `src/schemas/identity.ts`, which is the
+single definition the register body, the `PATCH /me` body and the
+`/users/{pseudo}` path parameter all import. The rules are visible in
+`/openapi.json`, so a generated client enforces them too.
+
+| Field | Rule |
+|---|---|
+| `pseudo` | 3–24 characters, `^[a-zA-Z0-9_-]+$` |
+| `email` | email format, 255 characters max (the column width) |
+| `password` | 8 characters minimum, 200 max, no complexity rule |
+
+**The pseudo is restricted because it is a URL.** It is the path segment of
+`GET /users/{pseudo}`; a pseudo holding a space, a `/` or a `.` would be an
+account whose public profile nobody can open. The rule lives at the two places a
+pseudo is written rather than being escaped at every place one is read.
+
+**Both are stored lowercase, so neither is case-sensitive.** Postgres's `UNIQUE`
+is case-sensitive, so without normalising, `Gauthier` and `gauthier` are two
+accounts with two public profiles and `GET /users/Gauthier` answers 404 to the
+holder of `gauthier`. The same applies to the email, which is what login looks
+an account up by: registering as `A@b.com` and then failing to log in as
+`a@b.com` is the same bug. The cost is that a pseudo cannot keep its capitals —
+`MiXeD` comes back as `mixed` in the 201 response, not silently later.
+
+Consequences for the Android side: display the `pseudo` the API returns, not the
+one that was typed, and there is no need to lowercase anything before sending.
+
+### Booster credits are derived, never scheduled
+
+There is **no cron job in this project**. `user.pack_credit` is a stock and
+`user.last_accrual_at` is its anchor; the credits a player actually has are
+computed per request from those two columns by `accrue`
+(`src/packs/accrual.ts`), which is the only copy of the formula. `accrue` takes
+the clock and the interval as parameters and reads neither — `computeAccrual`
+is the one-line wrapper that supplies `PACK_INTERVAL_MS` and `new Date()`.
+
+```
+gained  = floor((now - last_accrual_at) / PACK_INTERVAL_MS)
+credit  = min(10, pack_credit + gained)
+next_pack_in_seconds = 0 at the cap, else the remainder of the interval
+```
+
+`PACK_INTERVAL_MS` is **30 000 in `.env.example`** — 30 seconds, so a demo does
+not stall. The cap is 10.
+
+**The anchor it hands back is the whole subtlety**, and it moves two different
+ways:
+
+| situation | new `last_accrual_at` | why |
+|---|---|---|
+| below the cap | `last_accrual_at + gained × interval` | the leftover minutes stay banked |
+| at the cap | `now` | at the cap, time stops counting |
+
+Below the cap, advancing to `now` would be the project's worst bug: at 25
+minutes with a 10-minute interval the player has earned 2 credits and banked 5
+minutes towards the third, and resetting the anchor steals those 5 minutes on
+*every request* — somebody who refreshes every 9 minutes would never receive a
+single booster. It is invisible in a test that jumps from exactly 10 minutes to
+exactly 10 minutes.
+
+At the cap it is the opposite: keeping the overflow would mean that three hours
+away, one opening, and the stock refills instantly. Both cases live in the same
+function, which is why `accrue` returns the anchor instead of leaving each
+caller to guess it.
+
+**`GET /me` never writes.** It applies the accrual to what it returns,
+*including* that new anchor, and throws the anchor away. So `pack_credit` in the
+database stays at whatever was last *spent* down to. Only
+`POST /me/packs/open` (issue 5.3) persists those two columns, under the row
+lock.
+
+Consequence for Android: `pack_credit` from `GET /me` can be higher than the
+value a `select` shows, and that is correct. A timer at `0` with
+`next_pack_in_seconds = 0` means the cap, not a bug.
+
+### How a booster is drawn
+
+Five cards, and the rule is split in two halves on purpose.
+
+`src/packs/draw.ts` is **pure and knows nothing about Postgres** — that is what
+makes 100 000 draws a unit test instead of a load test. It holds the two weight
+tables and turns a random number into a rarity:
+
+| slot | table | distribution |
+|---|---|---|
+| cards 1–4 | `WEIGHTS_NORMAL` | common 70 % · rare 24 % · ultra-rare 5 % · legendary 1 % |
+| card 5 | `WEIGHTS_GUARANTEED` | rare 80 % · ultra-rare 16.7 % · legendary 3.3 % |
+
+`WEIGHTS_GUARANTEED` stores the **raw** weights `24 / 5 / 1`, not those
+percentages: renormalised over 30 they *are* 80 / 16.67 / 3.33 %, whereas
+hard-coding `80 / 17 / 3` shifts probability between tiers by a rounding nobody
+would ever see on a legendary. The guaranteed card is **last** in the array
+because B reveals them in order and the best one should close the animation.
+
+`src/packs/cards.ts` is the half that needs a connection. Every function there
+takes the executor as a parameter (`db` or 5.3's transaction) and never reaches
+for the global handle. `pickRandomByRarity` picks the card with the **injected
+`rng`**, not with `ORDER BY random()`:
+
+```sql
+with pool as (select id, row_number() over (order by id) - 1 as n,
+                     count(*) over () as total
+                from hamsters where rarity = $1)
+select id from pool where n = floor($2::double precision * total)::bigint
+```
+
+One round trip, no sort of the whole tier, and — the real reason — a seeded
+generator replays an entire booster card for card, so a bad draw can be
+reproduced instead of argued about. No per-rarity count is cached at startup:
+that would be faster and would quietly break the first time `db-reset.sh`
+loaded a CSV with a different number of cards.
+
+Two decisions that look like bugs and are not:
+
+- **The same card can come up twice in one booster.** Standard gacha behaviour,
+  no rejection loop to write, and duplicates are displayed anyway (`×7`), so
+  5.3 simply adds 2 to `amount`.
+- **Cards you already own are not filtered out.** There is no mercy rule, and a
+  player at 100 % completion must still be able to open a pack.
+
+### Opening a booster — one transaction, one lock
+
+`POST /me/packs/open` is the most critical endpoint of the backend, and all of
+it lives in `openPack` (`src/packs/open-pack.ts`) inside a **single**
+`db.transaction()`. Five effects that stand or fall together:
+
+1. `SELECT pack_credit, last_accrual_at ... FOR UPDATE` — the row lock
+2. `accrue(...)`, then `409 NO_PACK_AVAILABLE` if the balance is under 1
+3. `UPDATE "user"` with the decremented stock **and** the advanced anchor
+4. five draws, then one upsert per card into `collection`
+5. one `pack_opening` row and five `pack_opening_card` rows
+
+**Without `forUpdate()` a double-tap opens two boosters on one credit.** Two
+transactions read `pack_credit = 1` in parallel, both write `0`, and the player
+gets ten cards. Under `READ COMMITTED` — PostgreSQL's default — there is *no*
+serialisation error: both requests simply succeed, and nothing in the logs says
+otherwise. The lock makes the second one wait for the first's `COMMIT`, re-read
+`0`, and answer `409`. A conditional `UPDATE ... WHERE pack_credit > 0` is not a
+substitute: it protects the decrement but not the read-modify-write of
+`last_accrual_at`.
+
+`was_new` comes from the upsert's `RETURNING amount`, never from a prior "do I
+own this?" `SELECT` — with the same card drawn twice in one booster, that
+`SELECT` answers "new" both times. `first_obtained_at` is absent from the
+`DO UPDATE`, so a duplicate never resets the date the card was first obtained.
+
+`next_pack_in_seconds` is recomputed **after** the decrement: at the cap the
+timer is frozen at 0, and a balance dropping from 10 to 9 restarts it.
+
+Only the five cards' descriptions are loaded *outside* the transaction. The lock
+serialises that one player's openings, so nothing that merely shapes the
+response belongs under it.
+
+#### The two tests worth showing (5.5)
+
+Both bugs this epic can produce are invisible to manual testing, so they have
+dedicated suites:
+
+```bash
+npx vitest run tests/draw.test.ts            # 100 000 boosters, no database
+npx vitest run tests/packs-concurrency.test.ts   # needs the real Postgres
+```
+
+`tests/draw.test.ts` tallies 400 000 free cards and 100 000 guaranteed ones from
+a **seeded** generator (`tests/prng.ts`): the tolerances are the ticket's, all
+beyond 5 sigma at that sample size, so the suite cannot flake — and three runs
+give byte-identical counters. A `Math.random()` anywhere in the engine breaks
+that one line.
+
+`tests/packs-concurrency.test.ts` fires two openings at the same account with
+one credit, 20 times, and expects `1 success / 1 409 / credit 0 / 1 opening / 5
+cards` every time. Delete the `.forUpdate()` and all 20 iterations report
+`success=2 ... openings=2 cards=10` with no database error whatsoever — which is
+what makes the lock worth a slide.
+
+#### Reading a player's draws back (5.4)
+
+The history is there to be evidence — "the player swears they got three
+legendaries in a row". The query, straight into psql:
+
+```sql
+SELECT o.opened_at, h.name, h.rarity, c.was_new
+  FROM pack_opening o
+  JOIN pack_opening_card c ON c.pack_opening_id = o.id
+  JOIN hamsters h          ON h.id = c.hamster_id
+  JOIN "user" u            ON u.id = o.user_id
+ WHERE u.pseudo = 'gauthier'          -- stored lowercase, so lowercase it here
+ ORDER BY o.opened_at DESC
+ LIMIT 25;                            -- 5 rows per opening: 25 = the last 5 packs
+```
+
+`pack_opening_card` has **no primary key**, deliberately: the same card can be
+drawn twice in one booster, so `(pack_opening_id, hamster_id)` is not unique.
+Adding the "cleaner looking" key there makes pack opening fail at random.
+
+### Editing and deleting an account
+
+`PATCH /me` writes a **strict allowlist of five fields** — `pseudo`, `email`,
+`showcase_title`, `current_password`, `new_password` — built key by key in the
+handler. Anything else in the body is dropped, so `{"pack_credit": 99}` does
+nothing; sent on its own it is stripped to an empty body and comes back
+`422`. That is mass assignment, and the allowlist is the defence, not zod alone.
+
+- `showcase_title: null` **clears** the title; leaving the key out leaves it
+  alone. `null` and absent are different requests.
+- `new_password` requires `current_password` (`422` without it, `401` if it is
+  wrong). Nothing is written when the check fails.
+- Sending back **your own** unchanged email or pseudo returns `200`, not `409`.
+  There is no pre-check `select`: Postgres compares a row against the others and
+  not against itself, so the conflict simply does not arise. `409` means
+  somebody else holds it.
+- A body of nothing but `current_password` has nothing to write, so it answers
+  the current profile unchanged.
+
+`DELETE /me` re-asks for the password (`401` if wrong, and the account stays),
+then deletes the row and answers `204` with an empty body. `collection`,
+`showcase_slot` and `pack_opening` are `ON DELETE CASCADE` from `"user"`, and
+`pack_opening_card` cascades from `pack_opening` — a second hop.
+
+**A JWT cannot be revoked.** After `DELETE /me` the token stays validly signed
+for the rest of its 30 days; what stops it is that the row is gone, so every
+later call answers `401 INVALID_CREDENTIALS` — never a 500, and never a 404.
+That is the same case B's launch check (issue 4.8) relies on to decide a stored
+token is dead.
+
 ## The contract
 
 `GET /openapi.json` serves the OpenAPI 3.1 document, `GET /docs` the Swagger UI
@@ -269,9 +496,26 @@ Settled, and not to be changed without telling the other two:
 - `POST /me/packs/open` takes **no request body**.
 - Out of scope and deliberately absent: currency, trading, duelling.
 
-The routes are declared in the spec but have **no implementation yet** (issue
-3.4 is the contract, not the behaviour). Calling one returns `404 NOT_FOUND`
-until the mock (3.5) and then the real handlers land.
+Implementation status — the spec was written before the behaviour (issue 3.4 is
+the contract), and the handlers land one ticket at a time:
+
+| Endpoint | State |
+|---|---|
+| `POST /auth/register` | **implemented** (4.1), hits Postgres |
+| `POST /auth/login` | **implemented** (4.2), hits Postgres |
+| `GET /me` | **implemented** (4.3), hits Postgres |
+| `PATCH /me` | **implemented** (4.9), hits Postgres |
+| `DELETE /me` | **implemented** (4.9), hits Postgres |
+| `POST /me/packs/open` | **implemented** (5.3), hits Postgres |
+| the other 6 | declared only — they answer `404 NOT_FOUND` |
+
+EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
+`"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
+(`DELETE /me`).
+
+`src/handlers/index.ts` is the list: a route named there is mounted with a real
+handler, anything else is registered in the document alone. `MOCK=1` serves all
+12 from fixtures regardless, which is what unblocks Android (see below).
 
 ### Review sign-off
 
@@ -397,6 +641,7 @@ OpenAPI document rather than copied inline.
 
 | Module | Exports |
 |---|---|
+| `src/schemas/identity.ts` | `PseudoSchema`, `EmailSchema`, `normalisePseudo`, `normaliseEmail` |
 | `src/schemas/hamster.ts` | `RaritySchema`, `HamsterSchema` |
 | `src/schemas/user.ts` | `PublicUserSchema`, `CompletionSchema`, `AuthResponseSchema` |
 | `src/schemas/showcase.ts` | `ShowcaseSlotInputSchema`, `ShowcaseSlotSchema`, `ShowcaseSchema` |
@@ -421,12 +666,27 @@ api/
     db.ts               Kysely instance + pg pool            (3.2)
     db-types.ts         GENERATED by kysely-codegen — do not edit
     schemas/            shared zod schemas                   (3.3)
+      identity.ts       pseudo/email rules + normalisation   (4.1)
     errors.ts           error codes + normalised helper      (3.3)
     auth/token.ts       signToken / verifyToken              (3.6)
+    auth/password.ts    argon2id hash / verify               (4.1)
     middleware/auth.ts  JWT verification + public allowlist  (3.6)
-    routes/
+    routes/             OpenAPI DEFINITIONS only, no logic
       auth.ts  me.ts  hamsters.ts  collection.ts
       packs.ts  showcase.ts  users.ts
+    handlers/           the real implementations, by epic    (4.1+)
+      index.ts          which routes are mounted vs declared
+      auth.ts           register + login                     (4.1, 4.2)
+      me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
+      packs.ts          POST /me/packs/open                  (5.3)
+    db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
+    packs/
+      accrual.ts        accrue: credits + the new anchor     (5.2)
+      draw.ts           weight tables, PURE, no DB           (5.1)
+      cards.ts          rarity -> a real card, takes a trx   (5.1)
+      open-pack.ts      THE transaction + the row lock       (5.3)
+    catalogue/
+      hamsters.ts       row -> Hamster, shared with EPIC-6   (5.3)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)
