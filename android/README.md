@@ -115,19 +115,22 @@ capabilities: [JAVA_COMPILER]"*, which mentions no version and sends you
 looking in the wrong place. Android Studio's bundled JDK is newer than 17 and
 works fine — the toolchain tells it to emit 17 bytecode regardless.
 
-### The one lint warning that is meant to stay
+### The three lint warnings that are meant to stay
 
-`./gradlew lint` reports **0 errors and 1 warning**:
+`./gradlew lint` reports **0 errors and 3 warnings**, all `NewerVersionAvailable`:
 
 ```
-NewerVersionAvailable: A newer version of org.jetbrains.kotlin.plugin.compose
-than 2.2.10 is available: 2.4.21
+org.jetbrains.kotlin.plugin.compose        2.2.10 -> 2.4.21
+org.jetbrains.kotlin.plugin.serialization  2.2.10 -> 2.4.21
+org.jetbrains.kotlinx:kotlinx-serialization-json  1.9.0 -> 1.13.0
 ```
 
-Do not "fix" it. 2.2.10 is the Kotlin version AGP 9.5 compiles with, and the
-Compose compiler plugin has to match the compiler it plugs into. Lint compares
-against Maven Central and has no idea AGP pins Kotlin. It moves when AGP moves:
-AGP 9.6 ships Kotlin 2.4.20, so bump `agp` and `kotlin` in
+Do not "fix" them. 2.2.10 is the Kotlin version AGP 9.5 compiles with, and
+both compiler plugins (Compose, serialization) have to match the compiler they
+plug into. The serialization runtime follows: 1.9.x is the line built for
+Kotlin 2.2, newer ones need Kotlin 2.3. Lint compares against Maven Central
+and has no idea AGP pins Kotlin. They move when AGP moves: AGP 9.6 ships
+Kotlin 2.4.20, so bump `agp`, `kotlin` and `kotlinxSerialization` in
 `gradle/libs.versions.toml` together, never one alone.
 
 ## Layout
@@ -139,6 +142,8 @@ android/
 │   └── src/
 │       ├── main/java/kr/ac/cau/hamstermind/
 │       │   ├── MainActivity.kt       single activity; every screen is a composable in it
+│       │   ├── HamstermindApp.kt     Application: holds the single API client
+│       │   ├── net/                  API client, shared by every screen — read net/README.md
 │       │   └── ui/theme/             Color/Type/Theme — placeholder palette, real one is #63
 │       ├── main/res/                 strings, window theme, adaptive launcher icon
 │       ├── debug/                    cleartext-to-localhost network config, debug only
@@ -151,7 +156,8 @@ android/
 
 ## Deliberately not here yet
 
-Navigation, the API client, DI and an image-loading library are **not** set up.
+Navigation, DI and an image-loading library are **not** set up. The API
+client is, in `net/` (#27): see its README before calling the API.
 They belong to the tickets that need them, and guessing now would mean the
 first real screen inherits choices nobody reviewed. Note that the card images
 are plain HTTP URLs whose bytes a browser refuses cross-origin but Android does

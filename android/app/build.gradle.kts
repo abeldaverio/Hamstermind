@@ -4,6 +4,7 @@ plugins {
     // `buildFeatures { compose = true }` below fails without it.
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -37,6 +38,18 @@ android {
         // Androidx' runner, not the platform one. The platform runner cannot
         // run the Compose test rules.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Where the API lives, read by net/ApiConfig.kt. 10.0.2.2 is the host
+        // machine seen from the emulator; `localhost` would be the emulator
+        // itself. The mock (`MOCK=1 npm run dev`) and the real API both listen
+        // on :3000, so switching between them is a server-side change only.
+        // Override without editing this file:
+        //   ./gradlew installDebug -PapiBaseUrl=http://localhost:3000/
+        // (a physical device behind `adb reverse tcp:3000 tcp:3000`).
+        // The trailing slash is mandatory: Retrofit refuses a base URL without it.
+        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://10.0.2.2:3000/"
+        require(apiBaseUrl.endsWith("/")) { "apiBaseUrl must end with '/', got $apiBaseUrl" }
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {
@@ -65,6 +78,9 @@ android {
 
     buildFeatures {
         compose = true
+        // Off by default since AGP 8. Needed for API_BASE_URL and for DEBUG,
+        // which gates the HTTP body logging in net/.
+        buildConfig = true
     }
 
     packaging {
@@ -106,7 +122,17 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
 
+    // Networking (#27): see net/README.md for why each one.
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(libs.junit)
+    // A real HTTP server on localhost, so net/ is tested through actual
+    // OkHttp + Retrofit rather than through mocks of them.
+    testImplementation(libs.okhttp.mockwebserver)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.espresso.core)

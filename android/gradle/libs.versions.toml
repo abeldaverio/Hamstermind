@@ -26,6 +26,16 @@ androidxCoreKtx = "1.19.1"
 androidxLifecycle = "2.11.1"
 androidxActivityCompose = "1.13.0"
 
+# Networking (#27). Retrofit 3 ships its own kotlinx-serialization converter,
+# so there is no third-party converter to keep in step.
+retrofit = "3.0.0"
+okhttp = "5.5.1"
+# NOT the latest: the serialization runtime has to be readable by the Kotlin
+# compiler AGP pins (2.2.10, see `kotlin` above). 1.9.x is the line built for
+# Kotlin 2.2; 1.10+ targets Kotlin 2.3 and fails with a metadata-version error.
+# Bump together with `agp` and `kotlin`.
+kotlinxSerialization = "1.9.0"
+
 junit4 = "4.13.2"
 androidxTestJunit = "1.3.0"
 androidxEspresso = "3.7.0"
@@ -46,6 +56,13 @@ androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-te
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+retrofit-converter-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofit" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
 junit = { group = "junit", name = "junit", version.ref = "junit4" }
 androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestJunit" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "androidxEspresso" }
@@ -61,3 +78,7 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 # "Starting in Kotlin 2.0, the Compose Compiler Gradle plugin is required when
 # compose is enabled." Its version has to track AGP's bundled Kotlin above.
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+
+# Generates the serializers for the @Serializable DTOs in net/dto/. A compiler
+# plugin like the Compose one, so its version is the Kotlin version too.
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
