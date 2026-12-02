@@ -63,9 +63,10 @@ API. There are three exceptions:
 - Requests to another host never get the token. **Do not reuse this client
   for images.** Load `HamsterDto.imageUrl` with Coil's own client.
 
-For now the token lives in memory (`InMemoryTokenProvider`), so it is lost
-when the process dies. #28 replaces it with persistent storage. Your code does
-not change when that happens.
+The token comes from `HamstermindApp.tokens`, a `TokenStore` (`auth/`) that
+persists it encrypted with an Android Keystore key. `net/` only sees the
+`TokenProvider` interface. Saving the token after login and clearing it on
+logout is the auth screens' job (#29 to #31), not yours.
 
 ## Base URL
 

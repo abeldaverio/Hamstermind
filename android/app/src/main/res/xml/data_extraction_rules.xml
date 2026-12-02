@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (API 31): what cloud backup and device-to-device transfer may
+     copy. The session file is excluded: its token is encrypted with a Keystore
+     key that never leaves this device, so a copy restored elsewhere could not be
+     decrypted anyway — and a session should not silently follow the data to a
+     new phone. Everything else keeps the default behaviour. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="hamstermind_session.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="hamstermind_session.xml" />
+    </device-transfer>
+</data-extraction-rules>

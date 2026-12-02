@@ -38,10 +38,10 @@ class EmulatorNetworkTest {
 
         // Without a token GET /me is refused, with it it succeeds: the
         // interceptor is wired into the app's own client.
-        app.tokens.token = null
+        app.tokens.clear()
         assertEquals(ApiErrorCode.INVALID_CREDENTIALS, (app.api.getMe() as ApiResult.ApiError).code)
-        app.tokens.token = result.data.token
+        app.tokens.save(result.data.token)
         assertTrue(app.api.getMe() is ApiResult.Success)
-        app.tokens.token = null
+        app.tokens.clear()
     }
 }

@@ -1,8 +1,10 @@
 package kr.ac.cau.hamstermind
 
 import android.app.Application
+import kotlin.concurrent.thread
+import kr.ac.cau.hamstermind.auth.KeystoreTokenStore
+import kr.ac.cau.hamstermind.auth.TokenStore
 import kr.ac.cau.hamstermind.net.HamstermindApi
-import kr.ac.cau.hamstermind.net.InMemoryTokenProvider
 import kr.ac.cau.hamstermind.net.Network
 
 /**
@@ -14,9 +16,17 @@ import kr.ac.cau.hamstermind.net.Network
  */
 class HamstermindApp : Application() {
 
-    /** Replaced by the persistent TokenStore in #28. */
-    val tokens = InMemoryTokenProvider()
+    /** The session token, persisted and encrypted. See [KeystoreTokenStore]. */
+    val tokens: TokenStore by lazy { KeystoreTokenStore(this) }
 
     /** One OkHttpClient for the app: each one owns its own connection pool and threads. */
     val api: HamstermindApi by lazy { Network.createApi(tokens) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // The first read decrypts through the Keystore, which costs a few ms
+        // to tens of ms on a cold start. Do it now, off the main thread, so the
+        // first screen that asks "is there a session?" (#31) finds it in memory.
+        thread(name = "token-warmup") { tokens.get() }
+    }
 }

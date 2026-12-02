@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below (API 26-30): same rule as data_extraction_rules.xml,
+     in the older format those versions read. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="hamstermind_session.xml" />
+</full-backup-content>
