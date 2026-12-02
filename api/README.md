@@ -383,6 +383,26 @@ Only the five cards' descriptions are loaded *outside* the transaction. The lock
 serialises that one player's openings, so nothing that merely shapes the
 response belongs under it.
 
+#### Reading a player's draws back (5.4)
+
+The history is there to be evidence — "the player swears they got three
+legendaries in a row". The query, straight into psql:
+
+```sql
+SELECT o.opened_at, h.name, h.rarity, c.was_new
+  FROM pack_opening o
+  JOIN pack_opening_card c ON c.pack_opening_id = o.id
+  JOIN hamsters h          ON h.id = c.hamster_id
+  JOIN "user" u            ON u.id = o.user_id
+ WHERE u.pseudo = 'gauthier'          -- stored lowercase, so lowercase it here
+ ORDER BY o.opened_at DESC
+ LIMIT 25;                            -- 5 rows per opening: 25 = the last 5 packs
+```
+
+`pack_opening_card` has **no primary key**, deliberately: the same card can be
+drawn twice in one booster, so `(pack_opening_id, hamster_id)` is not unique.
+Adding the "cleaner looking" key there makes pack opening fail at random.
+
 ### Editing and deleting an account
 
 `PATCH /me` writes a **strict allowlist of five fields** — `pseudo`, `email`,
