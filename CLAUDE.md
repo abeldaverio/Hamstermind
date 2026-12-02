@@ -112,12 +112,17 @@ edit database/scripts/00_schemas.sql  ->  ./scripts/db-reset.sh  ->  npm run db:
 
 ## Two modes, and why mock cannot run in Docker
 
-The 12 endpoints are **declared in OpenAPI but not implemented** (issue 3.4; the real handlers
-are EPIC-4 to EPIC-7). Consequences when you run the API for real:
+The 12 endpoints were **declared in OpenAPI before being implemented** (issue 3.4; the real
+handlers are EPIC-4 to EPIC-7, one ticket at a time). `src/handlers/index.ts` is the list of the
+ones that are mounted for real — all of EPIC-4 plus pack opening: `POST /auth/register`,
+`POST /auth/login`, `GET /me`, `PATCH /me`, `DELETE /me` and `POST /me/packs/open`.
+Consequences when you run the API for real:
 
-- every one of the 12 paths answers `404 NOT_FOUND`
+- the other 6 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
 - an unknown path requested **without** a token answers `401`, not `404`, because
   `app.use('*', auth)` runs before routing resolves
+- `npm test` needs `docker compose up -d db`: the handler tests insert real rows (they clean up
+  after themselves, by prefix)
 
 `MOCK=1` serves fixtures from `src/mock/` instead, which is how anyone sees the API work. It
 **cannot run in the container**: `docker-compose.yaml` forces `NODE_ENV=production` and
@@ -190,7 +195,34 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   through `phase:3` and by owner — `owner:A` (backend/infra, most of EPIC-2 and EPIC-3),
   `owner:B` (Android auth + pack opening), `owner:C` (inventory + profile/showcase screens),
   `owner:D` (EPIC-1, the dataset). Acceptance criteria are meant to be checked off, not skimmed.
-- Before picking up a ticket, check its `owner:` label. Phase 0 is closed out except EPIC-1's
-  like counts (#4, #5), which need an Instagram login and belong to `owner:D`.
+- Before picking up a ticket, check its `owner:` label. Phase 0 is merged into `main` (PR #71)
+  except EPIC-1's like counts (#4, #5), which need an Instagram login and belong to `owner:D`.
 - EPIC-2 (#9) and EPIC-3 (#15) stay open on purpose: their remaining exit criteria are
   cross-team confirmations, not work.
+- `PATCH /me` writes a **strict allowlist** of five fields, built key by key — never `set(body)`
+  and never a spread, or `{"pack_credit": 99}` gets written. zod stripping unknown keys is the
+  first line of that defence, not the only one.
+- Booster credits are **derived, not scheduled**: there is no cron job. `accrue` in
+  `api/src/packs/accrual.ts` is the only copy of the formula, shared by `GET /me` (which never
+  writes) and `POST /me/packs/open` (the only writer). Reimplementing it elsewhere makes the
+  displayed timer disagree with the credit actually debited. It also returns the **new
+  `last_accrual_at`**, which moves two different ways: `+ gained × interval` below the cap, so
+  the leftover minutes stay banked, and `= now` at the cap, so time stops counting. Writing
+  `last_accrual_at: new Date()` unconditionally is the bug that makes a player who refreshes
+  every 9 minutes never receive a booster.
+- The booster draw is **split in two halves**: `api/src/packs/draw.ts` holds the weight tables
+  and is pure (no Kysely, no `db`), so the distribution is a unit test over 100 000 draws;
+  `api/src/packs/cards.ts` turns a rarity into a card and takes the executor as a parameter so
+  5.3 can pass its transaction. The randomness is **injected**, never `ORDER BY random()`, which
+  is what lets a seeded generator replay a whole booster. `WEIGHTS_GUARANTEED` holds the raw
+  weights `24/5/1`, not the rounded `80/17/3 %`. A booster may contain the same card twice, and
+  cards already owned are not filtered out — both deliberate.
+- `POST /me/packs/open` is **one transaction with a `forUpdate()` row lock on `"user"`**, in
+  `api/src/packs/open-pack.ts`. Without the lock a double-tap opens two boosters on one credit
+  and READ COMMITTED reports no error at all. `was_new` comes from the collection upsert's
+  `RETURNING amount`, never from a prior SELECT, and `first_obtained_at` stays out of the
+  `DO UPDATE`. Nothing that only shapes the response runs under the lock.
+- Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
+  the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
+  `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at
+  every lookup by value, never `toLowerCase()` by hand.

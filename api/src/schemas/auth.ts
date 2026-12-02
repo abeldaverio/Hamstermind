@@ -1,9 +1,13 @@
 import { z } from '@hono/zod-openapi';
+import { EmailSchema, PseudoSchema } from './identity.js';
 
 export const RegisterBodySchema = z
   .object({
-    email: z.email(),
-    pseudo: z.string().min(3).max(255),
+    email: EmailSchema,
+    pseudo: PseudoSchema,
+    // No complexity rule: out of scope, and a rule the user has to guess at is
+    // worse than a length floor. `max` keeps a 10 MB body from reaching argon2,
+    // which would hash it.
     password: z.string().min(8).max(200),
   })
   .openapi('RegisterBody', {
@@ -12,7 +16,10 @@ export const RegisterBodySchema = z
 
 export const LoginBodySchema = z
   .object({
-    email: z.email(),
+    // Deliberately NOT PseudoSchema-strict and not length-bounded beyond the
+    // column: login must accept whatever an existing row holds, even if the
+    // rules tightened since that account was created.
+    email: EmailSchema,
     password: z.string().min(1),
   })
   .openapi('LoginBody', {

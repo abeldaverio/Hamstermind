@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { db } from './db.js';
 import { ApiError, errorBody } from './errors.js';
 import { env } from './env.js';
+import { mountHandlers } from './handlers/index.js';
 import { auth, type AppEnv } from './middleware/auth.js';
 import { mountMock } from './mock/handlers.js';
 import { ALL_ROUTES } from './routes/index.js';
@@ -98,12 +99,19 @@ export function createApp(options: CreateAppOptions = {}) {
     );
     mountMock(app);
   } else {
-    // Issue 3.4 declares the routes in the spec with NO implementation: this is
-    // the contract B and C code against. The real handlers (EPIC-4 to EPIC-7)
-    // replace this registration endpoint by endpoint. Until then, calling one of
-    // these paths returns 404 NOT_FOUND in the standard error shape.
+    // Issue 3.4 declared the 12 routes in the spec with NO implementation: that
+    // document is the contract B and C code against. EPIC-4 to EPIC-7 replace
+    // the declarations with real handlers one ticket at a time.
+    //
+    // mountHandlers returns the routes it implemented — `app.openapi()` already
+    // puts those in the document — so only the rest are registered by hand
+    // here. Registering one twice would declare the path twice.
+    //
+    // A route that is still declaration-only answers 404 NOT_FOUND in the
+    // standard error shape.
+    const implemented = mountHandlers(app);
     for (const route of ALL_ROUTES) {
-      app.openAPIRegistry.registerPath(route);
+      if (!implemented.has(route)) app.openAPIRegistry.registerPath(route);
     }
   }
 

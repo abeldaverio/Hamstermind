@@ -91,3 +91,6 @@ export const PackOpeningSchema = z
       next_pack_in_seconds: 412,
     },
   });
+
+/** The 200 body of `POST /me/packs/open`. */
+export type PackOpening = z.infer<typeof PackOpeningSchema>;
