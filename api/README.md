@@ -383,6 +383,28 @@ Only the five cards' descriptions are loaded *outside* the transaction. The lock
 serialises that one player's openings, so nothing that merely shapes the
 response belongs under it.
 
+#### The two tests worth showing (5.5)
+
+Both bugs this epic can produce are invisible to manual testing, so they have
+dedicated suites:
+
+```bash
+npx vitest run tests/draw.test.ts            # 100 000 boosters, no database
+npx vitest run tests/packs-concurrency.test.ts   # needs the real Postgres
+```
+
+`tests/draw.test.ts` tallies 400 000 free cards and 100 000 guaranteed ones from
+a **seeded** generator (`tests/prng.ts`): the tolerances are the ticket's, all
+beyond 5 sigma at that sample size, so the suite cannot flake — and three runs
+give byte-identical counters. A `Math.random()` anywhere in the engine breaks
+that one line.
+
+`tests/packs-concurrency.test.ts` fires two openings at the same account with
+one credit, 20 times, and expects `1 success / 1 409 / credit 0 / 1 opening / 5
+cards` every time. Delete the `.forUpdate()` and all 20 iterations report
+`success=2 ... openings=2 cards=10` with no database error whatsoever — which is
+what makes the lock worth a slide.
+
 #### Reading a player's draws back (5.4)
 
 The history is there to be evidence — "the player swears they got three

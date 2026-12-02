@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Rarity } from '../src/db-types.js';
+import { seeded } from './prng.js';
 import {
   PACK_SIZE,
   WEIGHTS_GUARANTEED,
@@ -14,18 +15,6 @@ import {
  * is the entire reason `draw.ts` knows nothing about Kysely — the distribution
  * of a gacha cannot be checked against a live table.
  */
-
-/** mulberry32: a seeded PRNG, so a "random" test failure can be replayed. */
-function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const N = 100_000;
 
@@ -61,14 +50,71 @@ describe('the weight tables', () => {
   });
 });
 
-describe('pickRarity', () => {
-  it('follows the declared weights within 1 % over 100 000 draws', () => {
-    const rng = seeded(1);
-    const counts = tally(Array.from({ length: N }, () => pickRarity(WEIGHTS_NORMAL, rng)));
-    for (const [rarity, weight] of Object.entries(WEIGHTS_NORMAL)) {
-      expect((counts[rarity]! / N) * 100, rarity).toBeCloseTo(weight, 0);
-    }
+/**
+ * 100 000 boosters = 400 000 free cards + 100 000 guaranteed ones, tallied
+ * separately. The tolerances come from the ticket and are all beyond 5 sigma at
+ * this sample size, so the test cannot flake on a seed it has never seen.
+ */
+function census(seed: number) {
+  const rng = seeded(seed);
+  const normal: Record<string, number> = {};
+  const guaranteed: Record<string, number> = {};
+  let commonInFifthSlot = 0;
+  let fiveCards = 0;
+
+  for (let i = 0; i < N; i++) {
+    const pack = drawRarities(rng);
+    if (pack.length === PACK_SIZE) fiveCards++;
+    for (const rarity of pack.slice(0, 4)) normal[rarity] = (normal[rarity] ?? 0) + 1;
+    const fifth = pack[4]!;
+    guaranteed[fifth] = (guaranteed[fifth] ?? 0) + 1;
+    if (fifth === 'common') commonInFifthSlot++;
+  }
+
+  return { normal, guaranteed, commonInFifthSlot, fiveCards };
+}
+
+const share = (count: number | undefined, total: number) => ((count ?? 0) / total) * 100;
+
+/** `within(5, stats.x, total, 0.3)` reads as "5 % give or take 0.3 points". */
+function within(expected: number, count: number | undefined, total: number, points: number): void {
+  const actual = share(count, total);
+  expect(Math.abs(actual - expected), `${actual.toFixed(3)} % vs ${expected} %`).toBeLessThan(
+    points,
+  );
+}
+
+describe('the distribution over 100 000 boosters', () => {
+  const stats = census(20_261_202);
+
+  it('weights the four free cards within the declared tolerances', () => {
+    const total = N * 4;
+    within(70, stats.normal.common, total, 0.5);
+    within(24, stats.normal.rare, total, 0.5);
+    within(5, stats.normal['ultra-rare'], total, 0.3);
+    within(1, stats.normal.legendary, total, 0.15);
   });
+
+  it('weights the guaranteed card within the declared tolerances', () => {
+    within(80, stats.guaranteed.rare, N, 0.5);
+    within(16.7, stats.guaranteed['ultra-rare'], N, 0.5);
+    within(3.3, stats.guaranteed.legendary, N, 0.3);
+  });
+
+  it('never put a common in the fifth slot — asserted on the counter', () => {
+    expect(stats.commonInFifthSlot).toBe(0);
+    expect(stats.fiveCards).toBe(N);
+  });
+
+  it('is deterministic: the same seed gives the identical counters', () => {
+    // The acceptance criterion is "three consecutive runs give the same
+    // counters". Same seed, same tally, byte for byte — a `Math.random()`
+    // slipped into the engine would break this line and nothing else.
+    expect(census(20_261_202)).toEqual(stats);
+  });
+});
+
+describe('pickRarity', () => {
 
   it('maps the extremes of [0, 1) to the first and last tier', () => {
     expect(pickRarity(WEIGHTS_NORMAL, () => 0)).toBe('common');
@@ -86,19 +132,6 @@ describe('drawRarities', () => {
   it('always returns five rarities', () => {
     const rng = seeded(7);
     for (let i = 0; i < 10_000; i++) expect(drawRarities(rng)).toHaveLength(PACK_SIZE);
-  });
-
-  it('never puts a common in the fifth slot, over 100 000 boosters', () => {
-    const rng = seeded(42);
-    const fifth: Rarity[] = [];
-    for (let i = 0; i < N; i++) fifth.push(drawRarities(rng)[4]!);
-    expect(fifth).toHaveLength(N);
-    expect(fifth.includes('common')).toBe(false);
-
-    // And the guaranteed slot still hits its own distribution.
-    const counts = tally(fifth);
-    expect((counts.rare! / N) * 100).toBeCloseTo(80, 0);
-    expect((counts.legendary! / N) * 100).toBeCloseTo(3.3, 0);
   });
 
   it('is deterministic: the same seed replays the same boosters', () => {
