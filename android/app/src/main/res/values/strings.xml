@@ -22,6 +22,9 @@
     <string name="booster_opened_title">Your 5 cards</string>
     <string name="booster_done">Done</string>
     <string name="booster_error_none">No booster available yet.</string>
+    <string name="reveal_skip">Skip</string>
+    <string name="reveal_tap_open">Tap to reveal</string>
+    <string name="reveal_tap_next">Tap to continue</string>
     <string name="rarity_common">Common</string>
     <string name="rarity_rare">Rare</string>
     <string name="rarity_ultra_rare">Ultra rare</string>

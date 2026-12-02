@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -63,12 +64,15 @@ class BoosterEndToEndTest {
 
             compose.onNodeWithTag(BoosterTags.OPEN).performClick()
             compose.waitUntil(10_000) {
-                listOf("Your 5 cards", "No booster available yet").any { text ->
+                listOf("Skip", "No booster available yet").any { text ->
                     compose.onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().isNotEmpty()
                 }
             }
-            if (compose.onAllNodes(androidx.compose.ui.test.hasText("Your 5 cards")).fetchSemanticsNodes().isNotEmpty()) {
-                compose.onNodeWithText("Done").performClick()
+            // Opened: skip the reveal to the summary, then back to the stock.
+            if (compose.onAllNodes(androidx.compose.ui.test.hasText("Skip")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag(RevealTags.SKIP).performClick()
+                compose.waitForText("Your 5 cards")
+                compose.onNodeWithTag(ResultTags.DONE).performScrollTo().performClick()
                 compose.waitForText("Open a booster")
             }
         }

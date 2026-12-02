@@ -19,7 +19,11 @@ class BoosterScreenTest {
     val compose = createComposeRule()
 
     private fun show(state: BoosterUiState) = compose.setContent {
-        HamstermindTheme { BoosterScreen(state, onOpen = {}, onDismissOpened = {}, onRetry = {}, onLogout = {}) }
+        HamstermindTheme {
+            BoosterScreen(
+                state, onOpen = {}, onRevealNext = {}, onSkip = {}, onDismissOpened = {}, onRetry = {}, onLogout = {},
+            )
+        }
     }
 
     @Test

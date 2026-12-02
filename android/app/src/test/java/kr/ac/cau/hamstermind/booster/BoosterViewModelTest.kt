@@ -261,6 +261,73 @@ class BoosterViewModelTest {
         stop(vm)
     }
 
+    // --- reveal (#39) ------------------------------------------------------
+
+    @Test
+    fun `a new pack starts face down, then turns over one card per step, in API order`() = runTest(dispatcher) {
+        val vm = started(FakeServer(credit = 3, nextInSeconds = 412))
+        vm.openPack(); runCurrent()
+        assertEquals(0, vm.state.value.revealed)
+        assertFalse(vm.state.value.showSummary)
+
+        repeat(5) { i ->
+            vm.revealNext()
+            assertEquals(i + 1, vm.state.value.revealed)
+        }
+        assertFalse("the 5th card is still on screen", vm.state.value.showSummary)
+        vm.revealNext()
+        assertTrue(vm.state.value.showSummary)
+        vm.revealNext()
+        assertEquals(5, vm.state.value.revealed)
+        stop(vm)
+    }
+
+    @Test
+    fun `skip reaches the summary from any step, before the first card included`() = runTest(dispatcher) {
+        val server = FakeServer(credit = 5, nextInSeconds = 412)
+        val vm = started(server)
+        for (step in 0..5) {
+            vm.openPack(); runCurrent()
+            repeat(step) { vm.revealNext() }
+            vm.skipToSummary()
+            with(vm.state.value) {
+                assertTrue("step $step", showSummary)
+                assertEquals(5, revealed)
+            }
+            vm.dismissOpened()
+            if (vm.state.value.credit == 0) break
+        }
+        stop(vm)
+    }
+
+    @Test
+    fun `closing the summary goes back to the stock with no network call`() = runTest(dispatcher) {
+        val server = FakeServer(credit = 3, nextInSeconds = 412)
+        val vm = started(server)
+        vm.openPack(); runCurrent()
+        vm.skipToSummary()
+        val calls = server.meCalls
+
+        vm.dismissOpened(); runCurrent()
+        with(vm.state.value) {
+            assertNull(opened)
+            assertEquals(0, revealed)
+            assertFalse(showSummary)
+            assertEquals(2, credit)
+        }
+        assertEquals(calls, server.meCalls)
+        stop(vm)
+    }
+
+    @Test
+    fun `reveal steps without a pack do nothing`() = runTest(dispatcher) {
+        val vm = started(FakeServer(credit = 3, nextInSeconds = 412))
+        vm.revealNext(); vm.skipToSummary()
+        assertEquals(0, vm.state.value.revealed)
+        assertFalse(vm.state.value.showSummary)
+        stop(vm)
+    }
+
     @Test
     fun `countdown format`() {
         assertEquals("6:52", formatCountdown(412))

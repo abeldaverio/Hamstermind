@@ -105,7 +105,12 @@ class BoosterViewModel(
                     // The response carries the new credit and countdown: no
                     // extra GET /me needed.
                     applyServer(result.data.packCreditLeft, result.data.nextPackInSeconds)
-                    _state.update { it.copy(opening = false, opened = result.data) }
+                    // The cards are already recorded on the server at this
+                    // point; the reveal that follows is purely cosmetic and
+                    // nothing waits for it to finish.
+                    _state.update {
+                        it.copy(opening = false, opened = result.data, revealed = 0, showSummary = false)
+                    }
                 }
                 is ApiResult.ApiError -> {
                     _state.update {
@@ -131,8 +136,27 @@ class BoosterViewModel(
         }
     }
 
-    /** The opened pack has been looked at. */
-    fun dismissOpened() = _state.update { it.copy(opened = null) }
+    /** Turns the next card over; after the last one, shows the summary. */
+    fun revealNext() = _state.update {
+        val cards = it.opened?.cards ?: return@update it
+        when {
+            it.showSummary -> it
+            it.revealed < cards.size -> it.copy(revealed = it.revealed + 1)
+            else -> it.copy(showSummary = true)
+        }
+    }
+
+    /** Skip: straight to the summary, from any step, the first one included. */
+    fun skipToSummary() = _state.update {
+        val cards = it.opened?.cards ?: return@update it
+        it.copy(revealed = cards.size, showSummary = true)
+    }
+
+    /**
+     * The summary has been looked at: back to the stock. No network call: the
+     * credit and the countdown already come from the opening's response.
+     */
+    fun dismissOpened() = _state.update { it.copy(opened = null, revealed = 0, showSummary = false) }
 
     fun dismissError() = _state.update { it.copy(error = null) }
 

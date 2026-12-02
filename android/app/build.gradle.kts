@@ -133,6 +133,11 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
+    // Card images (#39). Coil fetches over its OWN OkHttp client, never the
+    // API's: the API client adds the session token, which must not reach
+    // Instagram's CDN.
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     testImplementation(libs.junit)
     // A real HTTP server on localhost, so net/ is tested through actual

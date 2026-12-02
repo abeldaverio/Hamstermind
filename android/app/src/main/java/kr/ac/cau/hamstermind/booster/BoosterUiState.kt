@@ -24,6 +24,14 @@ data class BoosterUiState(
     val opening: Boolean = false,
     /** The pack just opened, shown until dismissed. */
     val opened: PackOpeningDto? = null,
+    /**
+     * How many of [opened]'s cards are face up, 0 to 5. In the ViewModel, not
+     * in the composition: a rotation must neither replay the reveal (the
+     * player would think they got a second pack) nor hide cards already seen.
+     */
+    val revealed: Int = 0,
+    /** The 5-card summary is showing (the reveal ended or was skipped). */
+    val showSummary: Boolean = false,
     val error: BoosterError? = null,
 ) {
     val stock: Stock

@@ -115,23 +115,26 @@ capabilities: [JAVA_COMPILER]"*, which mentions no version and sends you
 looking in the wrong place. Android Studio's bundled JDK is newer than 17 and
 works fine — the toolchain tells it to emit 17 bytecode regardless.
 
-### The four lint warnings that are meant to stay
+### The six lint warnings that are meant to stay
 
-`./gradlew lint` reports **0 errors and 4 warnings**, all `NewerVersionAvailable`:
+`./gradlew lint` reports **0 errors and 6 warnings**, all `NewerVersionAvailable`:
 
 ```
 org.jetbrains.kotlin.plugin.compose        2.2.10 -> 2.4.21
 org.jetbrains.kotlin.plugin.serialization  2.2.10 -> 2.4.21
 org.jetbrains.kotlinx:kotlinx-serialization-json  1.9.0 -> 1.13.0
-org.jetbrains.kotlinx:kotlinx-coroutines-test     1.9.0 -> (newer)
+org.jetbrains.kotlinx:kotlinx-coroutines-test     1.10.2 -> 1.11.0
+io.coil-kt.coil3:coil-compose                     3.3.0 -> 3.6.3
+io.coil-kt.coil3:coil-network-okhttp              3.3.0 -> 3.6.3
 ```
 
 Do not "fix" them. 2.2.10 is the Kotlin version AGP 9.5 compiles with, and
 both compiler plugins (Compose, serialization) have to match the compiler they
 plug into. The serialization runtime follows: 1.9.x is the line built for
-Kotlin 2.2, newer ones need Kotlin 2.3. `kotlinx-coroutines-test` matches the
-coroutines runtime that lifecycle pulls in (1.9.0): a test library newer than
-the runtime it drives is asking for odd failures. Lint compares against Maven Central
+Kotlin 2.2, newer ones need Kotlin 2.3. Coil 3.4+ needs kotlin-stdlib 2.3 for the
+same reason, so it stays on 3.3.0. `kotlinx-coroutines-test` matches the
+coroutines runtime on the classpath (1.10.2, pulled in by Coil): a test library
+out of step with the runtime it drives is asking for odd failures. Lint compares against Maven Central
 and has no idea AGP pins Kotlin. They move when AGP moves: AGP 9.6 ships
 Kotlin 2.4.20, so bump `agp`, `kotlin` and `kotlinxSerialization` in
 `gradle/libs.versions.toml` together, never one alone.

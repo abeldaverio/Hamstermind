@@ -39,9 +39,15 @@ okhttp = "5.5.1"
 # Bump together with `agp` and `kotlin`.
 kotlinxSerialization = "1.9.0"
 
-# Matches the kotlinx-coroutines-core that lifecycle already pulls in; a test
-# artifact newer than the runtime it tests is how runTest breaks oddly.
-kotlinxCoroutines = "1.9.0"
+# Matches the kotlinx-coroutines-core on the runtime classpath (1.10.2, pulled
+# in by Coil); a test artifact out of step with the runtime it drives is how
+# runTest breaks oddly. Re-check it whenever a dependency bump moves coroutines.
+kotlinxCoroutines = "1.10.2"
+
+# Image loading (#39). NOT the latest: Coil 3.4+ needs kotlin-stdlib 2.3, and
+# AGP pins the compiler at 2.2.10. 3.3.0 is the last line built for Kotlin 2.2.
+# Bump with `agp` and `kotlin`.
+coil = "3.3.0"
 
 junit4 = "4.13.2"
 androidxTestJunit = "1.3.0"
@@ -73,6 +79,8 @@ okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-i
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 junit = { group = "junit", name = "junit", version.ref = "junit4" }
 androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestJunit" }
