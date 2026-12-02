@@ -86,11 +86,11 @@ edit database/scripts/00_schemas.sql  ->  ./scripts/db-reset.sh  ->  npm run db:
 
 The 12 endpoints were **declared in OpenAPI before being implemented** (issue 3.4; the real
 handlers are EPIC-4 to EPIC-7, one ticket at a time). `src/handlers/index.ts` is the list of the
-ones that are mounted for real — all of EPIC-4 so far: `POST /auth/register`,
-`POST /auth/login`, `GET /me`, `PATCH /me` and `DELETE /me`. Consequences when you run the API
-for real:
+ones that are mounted for real — all of EPIC-4 plus pack opening: `POST /auth/register`,
+`POST /auth/login`, `GET /me`, `PATCH /me`, `DELETE /me` and `POST /me/packs/open`.
+Consequences when you run the API for real:
 
-- the other 7 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
+- the other 6 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
 - an unknown path requested **without** a token answers `401`, not `404`, because
   `app.use('*', auth)` runs before routing resolves
 - `npm test` needs `docker compose up -d db`: the handler tests insert real rows (they clean up
@@ -187,6 +187,11 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   is what lets a seeded generator replay a whole booster. `WEIGHTS_GUARANTEED` holds the raw
   weights `24/5/1`, not the rounded `80/17/3 %`. A booster may contain the same card twice, and
   cards already owned are not filtered out — both deliberate.
+- `POST /me/packs/open` is **one transaction with a `forUpdate()` row lock on `"user"`**, in
+  `api/src/packs/open-pack.ts`. Without the lock a double-tap opens two boosters on one credit
+  and READ COMMITTED reports no error at all. `was_new` comes from the collection upsert's
+  `RETURNING amount`, never from a prior SELECT, and `first_obtained_at` stays out of the
+  `DO UPDATE`. Nothing that only shapes the response runs under the lock.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at

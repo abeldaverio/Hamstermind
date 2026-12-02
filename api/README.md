@@ -350,6 +350,39 @@ Two decisions that look like bugs and are not:
 - **Cards you already own are not filtered out.** There is no mercy rule, and a
   player at 100 % completion must still be able to open a pack.
 
+### Opening a booster — one transaction, one lock
+
+`POST /me/packs/open` is the most critical endpoint of the backend, and all of
+it lives in `openPack` (`src/packs/open-pack.ts`) inside a **single**
+`db.transaction()`. Five effects that stand or fall together:
+
+1. `SELECT pack_credit, last_accrual_at ... FOR UPDATE` — the row lock
+2. `accrue(...)`, then `409 NO_PACK_AVAILABLE` if the balance is under 1
+3. `UPDATE "user"` with the decremented stock **and** the advanced anchor
+4. five draws, then one upsert per card into `collection`
+5. one `pack_opening` row and five `pack_opening_card` rows
+
+**Without `forUpdate()` a double-tap opens two boosters on one credit.** Two
+transactions read `pack_credit = 1` in parallel, both write `0`, and the player
+gets ten cards. Under `READ COMMITTED` — PostgreSQL's default — there is *no*
+serialisation error: both requests simply succeed, and nothing in the logs says
+otherwise. The lock makes the second one wait for the first's `COMMIT`, re-read
+`0`, and answer `409`. A conditional `UPDATE ... WHERE pack_credit > 0` is not a
+substitute: it protects the decrement but not the read-modify-write of
+`last_accrual_at`.
+
+`was_new` comes from the upsert's `RETURNING amount`, never from a prior "do I
+own this?" `SELECT` — with the same card drawn twice in one booster, that
+`SELECT` answers "new" both times. `first_obtained_at` is absent from the
+`DO UPDATE`, so a duplicate never resets the date the card was first obtained.
+
+`next_pack_in_seconds` is recomputed **after** the decrement: at the cap the
+timer is frozen at 0, and a balance dropping from 10 to 9 restarts it.
+
+Only the five cards' descriptions are loaded *outside* the transaction. The lock
+serialises that one player's openings, so nothing that merely shapes the
+response belongs under it.
+
 ### Editing and deleting an account
 
 `PATCH /me` writes a **strict allowlist of five fields** — `pseudo`, `email`,
@@ -431,7 +464,8 @@ the contract), and the handlers land one ticket at a time:
 | `GET /me` | **implemented** (4.3), hits Postgres |
 | `PATCH /me` | **implemented** (4.9), hits Postgres |
 | `DELETE /me` | **implemented** (4.9), hits Postgres |
-| the other 7 | declared only — they answer `404 NOT_FOUND` |
+| `POST /me/packs/open` | **implemented** (5.3), hits Postgres |
+| the other 6 | declared only — they answer `404 NOT_FOUND` |
 
 EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
 `"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
@@ -602,11 +636,15 @@ api/
       index.ts          which routes are mounted vs declared
       auth.ts           register + login                     (4.1, 4.2)
       me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
+      packs.ts          POST /me/packs/open                  (5.3)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
     packs/
-      accrual.ts      accrue: credits + the new anchor      (5.2)
-      draw.ts         weight tables, PURE, no DB            (5.1)
-      cards.ts        rarity -> a real card, takes a trx    (5.1)
+      accrual.ts        accrue: credits + the new anchor     (5.2)
+      draw.ts           weight tables, PURE, no DB           (5.1)
+      cards.ts          rarity -> a real card, takes a trx   (5.1)
+      open-pack.ts      THE transaction + the row lock       (5.3)
+    catalogue/
+      hamsters.ts       row -> Hamster, shared with EPIC-6   (5.3)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

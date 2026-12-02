@@ -4,11 +4,13 @@ import {
   deleteMeRoute,
   getMeRoute,
   loginRoute,
+  openPackRoute,
   registerRoute,
   updateMeRoute,
 } from '../routes/index.js';
 import { mountAuthHandlers } from './auth.js';
 import { mountMeHandlers } from './me.js';
+import { mountPackHandlers } from './packs.js';
 
 type Route = (typeof ALL_ROUTES)[number];
 
@@ -30,6 +32,14 @@ type Route = (typeof ALL_ROUTES)[number];
 export function mountHandlers(app: App): ReadonlySet<Route> {
   mountAuthHandlers(app);
   mountMeHandlers(app);
+  mountPackHandlers(app);
 
-  return new Set<Route>([registerRoute, loginRoute, getMeRoute, updateMeRoute, deleteMeRoute]);
+  return new Set<Route>([
+    registerRoute,
+    loginRoute,
+    getMeRoute,
+    updateMeRoute,
+    deleteMeRoute,
+    openPackRoute,
+  ]);
 }
