@@ -29,7 +29,7 @@ class ApiAuthRepositoryTest {
     @Before
     fun setUp() {
         server = MockWebServer().apply { start() }
-        val api = Network.createApi(tokens, server.url("/").toString(), logBodies = false)
+        val api = Network.createApi(tokens, baseUrl = server.url("/").toString(), logBodies = false)
         repo = ApiAuthRepository(api, tokens, Dispatchers.Unconfined)
     }
 

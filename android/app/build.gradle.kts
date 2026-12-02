@@ -116,6 +116,8 @@ dependencies {
     // viewModel() and collectAsStateWithLifecycle() in composables (#29).
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    // NavHost and the back stack (#31).
+    implementation(libs.androidx.navigation.compose)
 
     // The BOM has to come before the version-less compose artifacts; it is what
     // gives them their versions.

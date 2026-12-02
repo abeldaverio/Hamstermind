@@ -38,7 +38,7 @@ class LiveApiTest {
     @Before
     fun setUp() {
         assumeTrue("HAMSTERMIND_API_URL not set, live test skipped", baseUrl != null)
-        api = Network.createApi({ token }, baseUrl!!, logBodies = false)
+        api = Network.createApi({ token }, baseUrl = baseUrl!!, logBodies = false)
     }
 
     private fun <T> ApiResult<T>.ok(): T {

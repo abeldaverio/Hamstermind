@@ -9,9 +9,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.net.HttpURLConnection
-import java.net.URL
-import kr.ac.cau.hamstermind.BuildConfig
 import kr.ac.cau.hamstermind.HamstermindApp
 import kr.ac.cau.hamstermind.MainActivity
 import org.junit.Assert.assertNotNull
@@ -20,6 +17,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.RuleChain
+import kr.ac.cau.hamstermind.ClearSessionRule
+import kr.ac.cau.hamstermind.apiIsUp
+import kr.ac.cau.hamstermind.waitForText as waitForScreenText
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -31,24 +32,17 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LoginEndToEndTest {
 
-    @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(ClearSessionRule()).around(compose)
 
     private val app = ApplicationProvider.getApplicationContext<HamstermindApp>()
 
     @Before
     fun requireApi() {
-        val up = try {
-            (URL(BuildConfig.API_BASE_URL + "health").openConnection() as HttpURLConnection).run {
-                connectTimeout = 2000
-                readTimeout = 2000
-                responseCode == 200
-            }
-        } catch (_: Exception) {
-            false
-        }
-        assumeTrue("API not running on the host", up)
-        app.tokens.clear()
+        assumeTrue("API not running on the host", apiIsUp())
+        compose.waitForScreenText("Log in to your account")
     }
 
     private fun logIn(email: String, password: String) {
@@ -66,6 +60,8 @@ class LoginEndToEndTest {
         logIn("a@b.com", "wrong-password")
         waitForText("Incorrect email or password")
         assertNull(app.tokens.get())
+        // The 401 of POST /auth/login is the Login screen's, not a session expiry.
+        compose.onNodeWithText("Session expired", substring = true).assertDoesNotExist()
     }
 
     @Test

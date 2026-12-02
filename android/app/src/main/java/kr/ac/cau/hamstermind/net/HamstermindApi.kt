@@ -35,7 +35,9 @@ import retrofit2.http.Query
  *
  * Every call returns [ApiResult] and never throws for an HTTP or network
  * error. Protected endpoints get the token from [AuthInterceptor]; the three
- * public ones are marked [PublicEndpoint].
+ * public ones are marked [PublicEndpoint]. A 401 anywhere else ends the
+ * session through [UnauthorizedInterceptor], except on the two endpoints
+ * marked [ChecksPassword], where it means a wrong password.
  */
 interface HamstermindApi {
 
@@ -58,6 +60,7 @@ interface HamstermindApi {
     suspend fun getMe(): ApiResult<MeDto>
 
     /** 200 with the updated profile. Errors: INVALID_CREDENTIALS (wrong current_password), EMAIL_TAKEN, PSEUDO_TAKEN, VALIDATION_ERROR. */
+    @ChecksPassword
     @PATCH("me")
     suspend fun updateMe(@Body body: PatchMeRequest): ApiResult<MeDto>
 
@@ -67,6 +70,7 @@ interface HamstermindApi {
      * the password. After a 204 the token is still signed but points at
      * nobody: clear it.
      */
+    @ChecksPassword
     @HTTP(method = "DELETE", path = "me", hasBody = true)
     suspend fun deleteMe(@Body body: DeleteMeRequest): ApiResult<Unit>
 

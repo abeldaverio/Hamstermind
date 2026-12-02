@@ -1,7 +1,10 @@
 <resources>
     <string name="app_name">Hamstermind</string>
-    <string name="placeholder_subtitle">Scaffold ready — inventory screen is #47</string>
     <string name="placeholder_logged_in">Signed in — the booster screen is #38</string>
+
+    <!-- Session (#31) -->
+    <string name="session_expired">Session expired, please log in again</string>
+    <string name="action_logout">Log out</string>
 
     <!-- Shared by Register and Login -->
     <string name="field_email">Email</string>

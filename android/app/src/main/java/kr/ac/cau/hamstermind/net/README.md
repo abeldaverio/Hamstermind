@@ -45,11 +45,44 @@ when (val result = api.getCollection(sort = CollectionSort.OBTAINED)) {
   timeout). Every call gives up after 12 s at most. Show "server unreachable",
   never an API error message.
 
-`ApiErrorCode.INVALID_CREDENTIALS` means two things. On login and on the
-password checks of `PATCH /me` and `DELETE /me`, it means "wrong password". On
-any other protected route, it means the token is missing, expired or belongs
-to a deleted account. The server uses the same code for both cases, so the
-route you called tells you which one you got.
+## When the session dies: you do nothing
+
+A 401 on a protected route means the session is over (token expired, account
+deleted, database reset). **Do not handle it in your screen.**
+`UnauthorizedInterceptor` sees every 401, ends the session, and the app goes
+to Login with a "Session expired" message. Your call still returns its
+`ApiError(INVALID_CREDENTIALS, 401)`, so just treat it like any other failure
+and let the navigation take over.
+
+Two kinds of 401 are **not** a dead session, and the interceptor leaves them
+to the screen that made the call:
+
+- `@PublicEndpoint` (`register`, `login`, `getPublicProfile`): on `login` it
+  means wrong credentials.
+- `@ChecksPassword` (`updateMe`, `deleteMe`): the password typed in the form is
+  wrong. A typo in the delete-account dialog must not log the user out.
+
+### Why an interceptor (#31)
+
+The ticket offered two routes: an OkHttp interceptor in `net/`, or a
+`SharedFlow` fed by each repository. The interceptor was chosen because it
+covers **every** call, including the inventory and profile ones, without any
+repository having to remember to report a 401. One place, nothing to forget.
+
+How it fits together:
+
+```
+UnauthorizedInterceptor (net/, OkHttp thread)
+  -> SessionEvents (auth/, a SharedFlow, one per process)
+  -> SessionViewModel (main thread): wipes the token, state = Unauthenticated(expired = true)
+  -> HamstermindNavHost resets the back stack to Login; MainActivity shows the snackbar
+```
+
+Each event carries the token the failing request sent, so:
+- three parallel 401s give **one** logout and one message: the first one closes
+  the session, and the other two find it already closed;
+- a late 401 from a token that is no longer current is ignored. For example, a
+  call that started before a logout and a new login.
 
 ## Tokens
 

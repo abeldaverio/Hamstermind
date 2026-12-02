@@ -147,7 +147,8 @@ android/
 │       │   ├── MainActivity.kt       single activity; every screen is a composable in it
 │       │   ├── HamstermindApp.kt     Application: holds the single API client
 │       │   ├── net/                  API client, shared by every screen — read net/README.md
-│       │   ├── auth/                 token storage (Keystore-encrypted), register screen
+│       │   ├── auth/                 token storage, session, register and login screens
+│       │   ├── nav/                  navigation graph, driven by the session state
 │       │   └── ui/theme/             Color/Type/Theme — placeholder palette, real one is #63
 │       ├── main/res/                 strings, window theme, adaptive launcher icon
 │       ├── debug/                    cleartext-to-localhost network config, debug only

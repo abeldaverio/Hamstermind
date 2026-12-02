@@ -25,6 +25,7 @@ class MainActivityTest {
 
     @Test
     fun launches_andShowsAppName() {
+        // On the Loading screen and on Login alike: the name is never missing.
         composeRule.onNodeWithText("Hamstermind").assertIsDisplayed()
     }
 }

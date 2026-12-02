@@ -1,0 +1,136 @@
+package kr.ac.cau.hamstermind.nav
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import kr.ac.cau.hamstermind.R
+import kr.ac.cau.hamstermind.auth.LoginRoute as LoginScreenRoute
+import kr.ac.cau.hamstermind.auth.RegisterRoute as RegisterScreenRoute
+import kr.ac.cau.hamstermind.auth.SessionState
+
+/**
+ * The navigation graph, driven by the [SessionState].
+ *
+ * Screens never navigate between "logged in" and "logged out" themselves: they
+ * report to the session ([onSignedIn], [onLogout]) and the session state moves
+ * the graph. So a logout, a 401 in the middle of C's inventory and an invalid
+ * token at startup all reach Login through the same code.
+ */
+@Composable
+fun HamstermindNavHost(
+    session: SessionState,
+    onSignedIn: () -> Unit,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Nothing is decided while the token is being checked: no NavHost yet, so
+    // no destination can flash before the answer is known.
+    if (session == SessionState.Loading) {
+        LoadingScreen(modifier)
+        return
+    }
+
+    val nav = rememberNavController()
+    // The start destination is fixed once, from the first decided state;
+    // later changes navigate instead (below). A NavHost whose start
+    // destination changes would rebuild its graph and lose the back stack.
+    val start: Any = remember { if (session == SessionState.Authenticated) HomeRoute else LoginRoute }
+
+    LaunchedEffect(session) {
+        val onAuthScreen = nav.currentDestination?.let { dest ->
+            dest.hasRoute<LoginRoute>() || dest.hasRoute<RegisterRoute>()
+        } ?: false
+        when (session) {
+            SessionState.Authenticated -> if (onAuthScreen) nav.resetTo(HomeRoute)
+            is SessionState.Unauthenticated -> if (!onAuthScreen) nav.resetTo(LoginRoute)
+            SessionState.Loading -> Unit
+        }
+    }
+
+    NavHost(navController = nav, startDestination = start, modifier = modifier) {
+        composable<LoginRoute> {
+            LoginScreenRoute(
+                onLoggedIn = onSignedIn,
+                // Swap rather than push: twenty Login <-> Register round trips
+                // must not leave twenty screens for the back button to walk.
+                onGoToRegister = {
+                    nav.navigate(RegisterRoute) { popUpTo<LoginRoute> { inclusive = true } }
+                },
+            )
+        }
+        composable<RegisterRoute> {
+            RegisterScreenRoute(
+                onRegistered = onSignedIn,
+                onGoToLogin = {
+                    nav.navigate(LoginRoute) { popUpTo<RegisterRoute> { inclusive = true } }
+                },
+            )
+        }
+        composable<HomeRoute> {
+            HomePlaceholder(onLogout = onLogout)
+        }
+    }
+}
+
+/**
+ * Replaces the whole back stack with [route]: after a logout, back must not
+ * return to a logged-in screen, and after a login it must not return to Login.
+ */
+private fun NavHostController.resetTo(route: Any) {
+    navigate(route) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+@Composable
+private fun LoadingScreen(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // The app name, so the transition from the launch splash is not a
+        // blank frame.
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(24.dp))
+        CircularProgressIndicator()
+    }
+}
+
+/** Stands in for the booster screen (#38), which will carry the logout too. */
+@Composable
+private fun HomePlaceholder(onLogout: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            stringResource(R.string.placeholder_logged_in),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
+    }
+}

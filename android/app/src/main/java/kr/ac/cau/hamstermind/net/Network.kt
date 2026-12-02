@@ -35,6 +35,7 @@ object Network {
 
     fun createApi(
         tokens: TokenProvider,
+        onUnauthorized: UnauthorizedListener = UnauthorizedListener {},
         baseUrl: String = ApiConfig.BASE_URL,
         logBodies: Boolean = BuildConfig.DEBUG,
     ): HamstermindApi {
@@ -46,6 +47,8 @@ object Network {
             .writeTimeout(ApiConfig.READ_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .callTimeout(ApiConfig.CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(AuthInterceptor(tokens, apiUrl))
+            // After AuthInterceptor, so it sees the token the request carried.
+            .addInterceptor(UnauthorizedInterceptor(onUnauthorized))
             .apply {
                 // After the auth interceptor, so the log shows the header it
                 // added. Debug only: BODY prints passwords and tokens to logcat.

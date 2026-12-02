@@ -109,7 +109,7 @@ class NetworkTest {
     fun `a stopped server is a NetworkError`() = runBlocking {
         // A port nothing listens on: grab a free one and release it.
         val deadPort = ServerSocket(0).use { it.localPort }
-        val offline = Network.createApi({ token }, "http://127.0.0.1:$deadPort/", logBodies = false)
+        val offline = Network.createApi({ token }, baseUrl = "http://127.0.0.1:$deadPort/", logBodies = false)
 
         val started = System.nanoTime()
         val result = offline.getMe()
