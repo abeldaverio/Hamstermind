@@ -149,6 +149,7 @@ android/
 │       │   ├── net/                  API client, shared by every screen — read net/README.md
 │       │   ├── auth/                 token storage, session, register and login screens
 │       │   ├── nav/                  navigation graph, driven by the session state
+│       │   ├── booster/              booster screen: credits, countdown, opening
 │       │   └── ui/theme/             Color/Type/Theme — placeholder palette, real one is #63
 │       ├── main/res/                 strings, window theme, adaptive launcher icon
 │       ├── debug/                    cleartext-to-localhost network config, debug only

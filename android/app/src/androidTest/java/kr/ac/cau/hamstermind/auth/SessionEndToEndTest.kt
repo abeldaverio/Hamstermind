@@ -59,7 +59,7 @@ class SessionEndToEndTest {
     fun aValidStoredTokenLandsStraightOnTheLoggedInScreen() {
         testApp.tokens.save(validToken())
         launch().use {
-            compose.waitForText("Signed in")
+            compose.waitForText("Open a booster")
             compose.onNodeWithText("Log in to your account").assertDoesNotExist()
         }
     }
@@ -79,7 +79,7 @@ class SessionEndToEndTest {
     fun logoutWipesTheTokenAndBackDoesNotReturn() {
         testApp.tokens.save(validToken())
         launch().use { scenario ->
-            compose.waitForText("Signed in")
+            compose.waitForText("Open a booster")
             compose.onNodeWithText("Log out").performClick()
             compose.waitForText("Log in to your account")
             assertNull(testApp.tokens.get())
@@ -98,7 +98,7 @@ class SessionEndToEndTest {
     fun threeParallel401sMidUseLogOutOnceWithOneMessage() {
         testApp.tokens.save(validToken())
         launch().use {
-            compose.waitForText("Signed in")
+            compose.waitForText("Open a booster")
 
             // The token goes bad while the app is in use, then three calls
             // fail together, the way three screens' loads would.
@@ -129,6 +129,6 @@ class SessionEndToEndTest {
         runBlocking { testApp.authRepository.login("a@b.com", "password") }
         assertNotNull(testApp.tokens.get())
 
-        launch().use { compose.waitForText("Signed in") }
+        launch().use { compose.waitForText("Open a booster") }
     }
 }

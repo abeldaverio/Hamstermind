@@ -11,6 +11,6 @@ data object LoginRoute
 @Serializable
 data object RegisterRoute
 
-/** The logged-in landing screen. The booster screen (#38) takes this slot. */
+/** The logged-in landing screen: the booster screen (#38). */
 @Serializable
 data object HomeRoute

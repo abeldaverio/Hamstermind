@@ -73,9 +73,9 @@ class RegisterEndToEndTest {
     fun validRegistrationStoresTheTokenAndMovesOn() {
         fillAndSubmit("fresh@example.com", "fresh_user")
         compose.waitUntil(5000) {
-            compose.onAllNodesWithText("Signed in", substring = true).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Open a booster", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Signed in", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Open a booster", substring = true).assertIsDisplayed()
         assertNotNull(app.tokens.get())
         app.tokens.clear()
     }

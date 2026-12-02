@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +24,7 @@ import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.auth.LoginRoute as LoginScreenRoute
 import kr.ac.cau.hamstermind.auth.RegisterRoute as RegisterScreenRoute
 import kr.ac.cau.hamstermind.auth.SessionState
+import kr.ac.cau.hamstermind.booster.BoosterRoute
 
 /**
  * The navigation graph, driven by the [SessionState].
@@ -86,7 +85,7 @@ fun HamstermindNavHost(
             )
         }
         composable<HomeRoute> {
-            HomePlaceholder(onLogout = onLogout)
+            BoosterRoute(onLogout = onLogout)
         }
     }
 }
@@ -114,23 +113,5 @@ private fun LoadingScreen(modifier: Modifier = Modifier) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(24.dp))
         CircularProgressIndicator()
-    }
-}
-
-/** Stands in for the booster screen (#38), which will carry the logout too. */
-@Composable
-private fun HomePlaceholder(onLogout: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        Text(
-            stringResource(R.string.placeholder_logged_in),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedButton(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
     }
 }

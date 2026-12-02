@@ -1,0 +1,50 @@
+package kr.ac.cau.hamstermind.booster
+
+import kr.ac.cau.hamstermind.net.dto.PackOpeningDto
+
+/** The server's cap on stored credits (api/src/packs/accrual.ts, PACK_CREDIT_CAP). */
+const val PACK_CREDIT_CAP = 10
+
+/**
+ * The booster screen. A data class rather than one sealed state per case: the
+ * credit stays on screen while a pack opens, and an error shows on top of
+ * whatever was there. The four cases the player sees are derived in [stock].
+ */
+data class BoosterUiState(
+    /** Only the very first load: later refreshes keep the current values on screen. */
+    val loading: Boolean = true,
+    val credit: Int = 0,
+    /**
+     * Seconds until the next credit, recomputed every tick from the server's
+     * value; null when the stock is full (nothing to count down to).
+     */
+    val secondsLeft: Long? = null,
+    /** The countdown hit 0 and GET /me is being re-asked. The credit has NOT been incremented locally. */
+    val awaitingServer: Boolean = false,
+    val opening: Boolean = false,
+    /** The pack just opened, shown until dismissed. */
+    val opened: PackOpeningDto? = null,
+    val error: BoosterError? = null,
+) {
+    val stock: Stock
+        get() = when {
+            loading -> Stock.LOADING
+            credit >= PACK_CREDIT_CAP -> Stock.FULL
+            credit > 0 -> Stock.AVAILABLE
+            else -> Stock.EMPTY
+        }
+
+    val canOpen: Boolean get() = !loading && !opening && credit > 0
+}
+
+enum class Stock { LOADING, AVAILABLE, FULL, EMPTY }
+
+sealed interface BoosterError {
+    /** No answer at all. */
+    data object ServerUnreachable : BoosterError
+
+    /** 409 NO_PACK_AVAILABLE: the local state was stale; the screen reloads. */
+    data object NoPackAvailable : BoosterError
+
+    data class Unexpected(val httpStatus: Int) : BoosterError
+}

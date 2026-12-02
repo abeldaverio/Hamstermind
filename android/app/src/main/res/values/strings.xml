@@ -1,10 +1,31 @@
 <resources>
     <string name="app_name">Hamstermind</string>
-    <string name="placeholder_logged_in">Signed in — the booster screen is #38</string>
 
     <!-- Session (#31) -->
     <string name="session_expired">Session expired, please log in again</string>
     <string name="action_logout">Log out</string>
+
+    <!-- Booster (#38) -->
+    <plurals name="booster_count">
+        <item quantity="one">%d booster</item>
+        <item quantity="other">%d boosters</item>
+    </plurals>
+    <plurals name="booster_left">
+        <item quantity="one">%d booster left</item>
+        <item quantity="other">%d boosters left</item>
+    </plurals>
+    <string name="booster_stock_full">Stock full (%d)</string>
+    <string name="booster_none">No booster available</string>
+    <string name="booster_next_in">Next booster in %1$s</string>
+    <string name="booster_arriving">A booster is arriving…</string>
+    <string name="booster_open">Open a booster</string>
+    <string name="booster_opened_title">Your 5 cards</string>
+    <string name="booster_done">Done</string>
+    <string name="booster_error_none">No booster available yet.</string>
+    <string name="rarity_common">Common</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="rarity_ultra_rare">Ultra rare</string>
+    <string name="rarity_legendary">Legendary</string>
 
     <!-- Shared by Register and Login -->
     <string name="field_email">Email</string>

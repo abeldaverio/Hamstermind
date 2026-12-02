@@ -67,7 +67,7 @@ class LoginEndToEndTest {
     @Test
     fun validLoginStoresTheTokenAndMovesOn() {
         logIn("a@b.com", "password")
-        waitForText("Signed in")
+        waitForText("Open a booster")
         assertNotNull(app.tokens.get())
         app.tokens.clear()
     }
