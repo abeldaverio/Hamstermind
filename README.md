@@ -8,6 +8,7 @@ Android app in Kotlin/Compose, REST API in TypeScript, PostgreSQL. Course
 project for ADMD, Chung-Ang University.
 
 - **[`api/README.md`](api/README.md)** — the API: contract, error format, mock mode
+- **[`android/README.md`](android/README.md)** — the Android app: every build value and why
 - the **GitHub issues** of this repository hold the backlog: 8 epics, 60 tickets
 - the live API contract is served on `/docs` once the server is up
 
@@ -56,16 +57,33 @@ docker compose exec db psql -U root -d hamstermind_db -c '\dt'
 docker compose exec db psql -U root -d hamstermind_db -c 'select count(*) from "hamsters";'
 ```
 
-### Working on Android? You do not need any of this
+### Working on Android? You do not need Postgres
 
 ```bash
 cd api && MOCK=1 npm run dev
 ```
 
 Serves fixtures for the 12 endpoints without touching Postgres. From the
-emulator the base URL is **`http://10.0.2.2:3000`**, not `localhost:3000`.
-Triggers for every error case are listed in
+emulator the base URL is **`http://10.0.2.2:3000`**, not `localhost:3000` —
+`localhost` inside an emulator is the emulator. Triggers for every error case
+are listed in
 [`api/README.md`](api/README.md#mock-mode--start-here-if-you-are-on-android).
+
+The app itself lives in `android/`. Open **that folder** in Android Studio, not
+the repository root, and read [`android/README.md`](android/README.md) first —
+it documents the build decisions and three build errors whose messages point
+somewhere other than the cause.
+
+```bash
+cd android
+echo "sdk.dir=$HOME/Android/Sdk" > local.properties   # unless Studio wrote it
+./gradlew assembleDebug
+./gradlew installDebug     # needs a running AVD on API 26 or newer
+```
+
+Debug builds are allowed to use plain HTTP to `10.0.2.2` and `localhost`
+only — that is `app/src/debug/res/xml/network_security_config.xml`, and it is
+absent from release builds.
 
 ## ⚠️ The trap that costs half a day
 

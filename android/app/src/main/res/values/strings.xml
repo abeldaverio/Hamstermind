@@ -1,0 +1,106 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Hamstermind</string>
+
+    <!-- Session (#31) -->
+    <string name="session_expired">Session expired, please log in again</string>
+    <string name="action_logout">Log out</string>
+
+    <!-- Booster (#38) -->
+    <plurals name="booster_count">
+        <item quantity="one">%d booster</item>
+        <item quantity="other">%d boosters</item>
+    </plurals>
+    <plurals name="booster_left">
+        <item quantity="one">%d booster left</item>
+        <item quantity="other">%d boosters left</item>
+    </plurals>
+    <string name="booster_stock_full">Stock full (%d)</string>
+    <string name="booster_none">No booster available</string>
+    <string name="booster_next_in">Next booster in %1$s</string>
+    <string name="booster_arriving">A booster is arriving…</string>
+    <string name="booster_open">Open a booster</string>
+    <string name="booster_opened_title">Your 5 cards</string>
+    <string name="booster_done">Done</string>
+    <!-- 409: the normal state between two credits, so a neutral tone. -->
+    <string name="booster_error_none">No booster available yet. Your stock has been updated.</string>
+    <string name="booster_error_maybe_opened">Connection lost during the opening. It may have gone through: check your inventory before opening another one.</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="badge_new">NEW</string>
+    <string name="badge_duplicate">Duplicate</string>
+    <!-- Not a plural: "new" is an adjective and does not change ("1 new / 5",
+         "3 new / 5"), which lint's PluralsCandidate cannot know. -->
+    <string name="result_new_count" tools:ignore="PluralsCandidate">%1$d new / %2$d</string>
+    <string name="reveal_skip">Skip</string>
+    <string name="reveal_tap_open">Tap to reveal</string>
+    <string name="reveal_tap_next">Tap to continue</string>
+    <string name="rarity_common">Common</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="rarity_ultra_rare">Ultra rare</string>
+    <string name="rarity_legendary">Legendary</string>
+
+    <!-- Shared by Register and Login -->
+    <string name="field_email">Email</string>
+    <string name="field_password">Password</string>
+
+    <!-- Register (#29) -->
+    <string name="register_title">Create your account</string>
+    <string name="register_pseudo">Pseudo</string>
+    <string name="register_pseudo_hint">3 to 24 letters, digits, - or _</string>
+    <string name="register_password_hint">At least 8 characters</string>
+    <string name="register_submit">Create account</string>
+    <string name="register_go_to_login">Already have an account? Log in</string>
+    <string name="password_show">Show</string>
+    <string name="password_hide">Hide</string>
+
+    <!-- Login (#30) -->
+    <string name="login_title">Log in to your account</string>
+    <string name="login_submit">Log in</string>
+    <string name="login_go_to_register">No account yet? Create one</string>
+
+    <!-- Field errors: shown under the field concerned -->
+    <string name="error_required">Required</string>
+    <string name="error_email_invalid">Enter a valid email address</string>
+    <string name="error_email_too_long">This email is too long</string>
+    <string name="error_email_taken">This email is already in use</string>
+    <string name="error_pseudo_length">Between 3 and 24 characters</string>
+    <string name="error_pseudo_characters">Only letters, digits, - and _</string>
+    <string name="error_pseudo_taken">This pseudo is already taken</string>
+    <string name="error_password_too_short">At least 8 characters</string>
+    <string name="error_password_too_long">At most 200 characters</string>
+
+    <!-- Form errors: shown above the form -->
+    <!-- Deliberately one message for a wrong password AND an unknown email:
+         the server does not say which, and neither may the app. -->
+    <string name="error_invalid_credentials">Incorrect email or password</string>
+    <string name="error_server_unreachable">Server unreachable. Check your connection.</string>
+    <string name="error_server_rejected">The server refused these details. Check them and try again.</string>
+    <string name="error_unexpected">Something went wrong (error %1$d). Try again later.</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="error_wrong_password">Incorrect password</string>
+    <string name="error_password_mismatch">Does not match the new password</string>
+    <string name="error_title_too_long">At most 128 characters</string>
+
+    <!-- Settings (#67) -->
+    <string name="action_settings">Settings</string>
+    <string name="booster_signed_in_as">Signed in as %1$s</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_profile">Profile</string>
+    <string name="settings_showcase_title">Showcase title</string>
+    <!-- 128 = AuthValidation.SHOWCASE_TITLE_MAX, the server's limit. -->
+    <string name="settings_showcase_title_hint">Optional, up to 128 characters</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_saved">Saved</string>
+    <string name="settings_password">Password</string>
+    <string name="settings_current_password">Current password</string>
+    <string name="settings_new_password">New password</string>
+    <string name="settings_confirm_password">Confirm new password</string>
+    <string name="settings_change_password">Change password</string>
+    <string name="settings_password_changed">Password changed</string>
+    <string name="settings_delete">Delete my account</string>
+    <string name="settings_delete_explanation">Deleting your account also deletes your collection and your showcase.</string>
+    <string name="settings_delete_title">Delete your account?</string>
+    <string name="settings_delete_warning">Your account, your collection and your showcase will be deleted. This cannot be undone. Enter your password to confirm.</string>
+    <string name="settings_delete_confirm">Delete</string>
+</resources>

@@ -1,0 +1,24 @@
+package kr.ac.cau.hamstermind.nav
+
+import kotlinx.serialization.Serializable
+
+// Type-safe Navigation Compose destinations: objects rather than strings, so a
+// typo is a compile error instead of a crash on navigate().
+
+@Serializable
+data object LoginRoute
+
+@Serializable
+data object RegisterRoute
+
+/** The logged-in landing screen: the booster screen (#38). */
+@Serializable
+data object HomeRoute
+
+/**
+ * Account settings (#67). Reached from the booster screen until C's profile
+ * screen (#55) exists; the ticket wants it under the profile, so the profile
+ * only has to `navigate(SettingsRoute)` too.
+ */
+@Serializable
+data object SettingsRoute

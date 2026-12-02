@@ -1,0 +1,20 @@
+# Absolute paths to this machine's SDK and JDK. Committing it breaks every
+# other machine with "SDK location not found", pointing at a directory that
+# exists only here. Android Studio recreates it on first open; see README.md.
+local.properties
+
+# Build output.
+build/
+.gradle/
+.cxx/
+
+# Android Studio / IntelliJ. The project is defined by the Gradle files, so the
+# IDE's own model is derived data — and .idea/ churns on every open, which
+# makes it a constant source of pointless merge conflicts.
+.idea/
+*.iml
+captures/
+
+# Keystores and signing material never belong in git.
+*.jks
+*.keystore

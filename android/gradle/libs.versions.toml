@@ -1,0 +1,103 @@
+# Single place where every dependency version lives. Modules refer to the
+# aliases below (`libs.androidx.core.ktx`), never to a literal version, so a
+# bump happens here once instead of in every build file.
+#
+# `compileSdk`/`minSdk`/`targetSdk` are NOT here: Gradle version catalogues are
+# for dependency coordinates, and putting SDK levels in one reads as if they
+# were libraries. They live in app/build.gradle.kts next to the comment that
+# explains why they are what they are.
+
+[versions]
+# Toolchain. Only AGP is pinned: since AGP 9.0 the Android plugin compiles
+# Kotlin itself and brings its own Kotlin Gradle Plugin, so there is no separate
+# Kotlin version to choose here. AGP 9.0–9.5 ship KGP 2.2.10.
+agp = "9.5.3"
+
+# Pinned to the KGP that AGP 9.5 bundles. The Compose compiler plugin is part of
+# the Kotlin release, so a mismatch here against AGP's Kotlin is what produces
+# Compose runtime crashes rather than a build error.
+kotlin = "2.2.10"
+
+# Compose is resolved through a BOM: declare the BOM version here and leave the
+# individual compose artifacts version-less, so the whole set stays consistent.
+composeBom = "2026.11.01"
+
+androidxCoreKtx = "1.19.1"
+androidxLifecycle = "2.11.1"
+androidxActivityCompose = "1.13.0"
+# Type-safe routes (@Serializable objects). Needs kotlinx-serialization-core
+# 1.7.3+, satisfied by our 1.9.0, and Kotlin 2.1.20+.
+androidxNavigation = "2.10.2"
+
+# Networking (#27). Retrofit 3 ships its own kotlinx-serialization converter,
+# so there is no third-party converter to keep in step.
+retrofit = "3.0.0"
+okhttp = "5.5.1"
+# NOT the latest: the serialization runtime has to be readable by the Kotlin
+# compiler AGP pins (2.2.10, see `kotlin` above). 1.9.x is the line built for
+# Kotlin 2.2; 1.10+ targets Kotlin 2.3 and fails with a metadata-version error.
+# Bump together with `agp` and `kotlin`.
+kotlinxSerialization = "1.9.0"
+
+# Matches the kotlinx-coroutines-core on the runtime classpath (1.10.2, pulled
+# in by Coil); a test artifact out of step with the runtime it drives is how
+# runTest breaks oddly. Re-check it whenever a dependency bump moves coroutines.
+kotlinxCoroutines = "1.10.2"
+
+# Image loading (#39). NOT the latest: Coil 3.4+ needs kotlin-stdlib 2.3, and
+# AGP pins the compiler at 2.2.10. 3.3.0 is the last line built for Kotlin 2.2.
+# Bump with `agp` and `kotlin`.
+coil = "3.3.0"
+
+junit4 = "4.13.2"
+androidxTestJunit = "1.3.0"
+androidxEspresso = "3.7.0"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCoreKtx" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "androidxLifecycle" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "androidxLifecycle" }
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "androidxNavigation" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidxActivityCompose" }
+
+# Version-less on purpose — the BOM above decides. Adding a version here would
+# silently override the BOM and is the usual cause of Compose runtime crashes.
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+retrofit-converter-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofit" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+junit = { group = "junit", name = "junit", version.ref = "junit4" }
+androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestJunit" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "androidxEspresso" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+
+# No `kotlin-android` alias: applying org.jetbrains.kotlin.android is a hard
+# error under AGP 9. See the root build.gradle.kts.
+#
+# Still required even with AGP 9's built-in Kotlin: enabling
+# `buildFeatures { compose = true }` without it fails configuration with
+# "Starting in Kotlin 2.0, the Compose Compiler Gradle plugin is required when
+# compose is enabled." Its version has to track AGP's bundled Kotlin above.
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+
+# Generates the serializers for the @Serializable DTOs in net/dto/. A compiler
+# plugin like the Compose one, so its version is the Kotlin version too.
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

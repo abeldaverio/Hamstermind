@@ -47,6 +47,24 @@ python3 -m venv .venv && .venv/bin/pip install -r scraping/requirements.txt
 cd scrapping && ../.venv/bin/streamlit run app.py --server.port 8501
 ```
 
+### Android
+
+Open **`android/`** in Android Studio, not the repository root — the root is a
+multi-component repo with no Gradle build in it.
+
+```bash
+cd android
+./gradlew assembleDebug                  # debug APK
+./gradlew test                           # JVM unit tests, no device
+./gradlew installDebug                   # push to a running emulator
+./gradlew connectedDebugAndroidTest      # instrumented tests, needs a device
+./gradlew lint                           # ~10 min on a cold cache
+```
+
+`echo "sdk.dir=$HOME/Android/Sdk" > android/local.properties` once, unless
+Studio has already written it. The emulator needs **API 26+** (`minSdk 26`).
+Full rationale for every build value is in `android/README.md`.
+
 ## The things that cost hours if you don't know them
 
 **`docker-entrypoint-initdb.d` runs once, ever.** `database/scripts/` is mounted there, so
@@ -74,6 +92,16 @@ stay correctly quoted. After changing the row count, update `EXPECTED_CARDS` in
 volume is `hamstermind-leo_pgdata`, not `hamstermind_pgdata`. So `down -v` here never touches a
 sibling clone's data — and bringing this one up gives a *separate* database, seeded from this
 checkout's CSV.
+
+**The Android build has three traps, all with misleading errors.** AGP 9
+compiles Kotlin itself, so applying `org.jetbrains.kotlin.android` is a hard
+error — but the Compose *compiler* plugin is still required, and omitting it
+fails configuration with a message about Kotlin 2.0. `compileSdkMinor = 1` is
+load-bearing: Compose 1.13 refuses any consumer below API 37.1, and the error
+only "recommends" raising compileSdk. And the `java { toolchain { … } }` block
+is what stops Gradle compiling with whatever JVM launched it; without it, a
+machine whose `java` is a JRE fails with "does not provide the required
+capabilities: [JAVA_COMPILER]", which names no version.
 
 **Schema changes have an order.** `src/db-types.ts` is generated from the **live database**, not
 from the SQL files. SQL is the source of truth, the types are derived:
@@ -169,6 +197,8 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   `owner:D` (EPIC-1, the dataset). Acceptance criteria are meant to be checked off, not skimmed.
 - Before picking up a ticket, check its `owner:` label. Phase 0 is merged into `main` (PR #71)
   except EPIC-1's like counts (#4, #5), which need an Instagram login and belong to `owner:D`.
+- EPIC-2 (#9) and EPIC-3 (#15) stay open on purpose: their remaining exit criteria are
+  cross-team confirmations, not work.
 - `PATCH /me` writes a **strict allowlist** of five fields, built key by key — never `set(body)`
   and never a spread, or `{"pack_credit": 99}` gets written. zod stripping unknown keys is the
   first line of that defence, not the only one.
