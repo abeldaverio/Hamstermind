@@ -1,4 +1,34 @@
 <resources>
     <string name="app_name">Hamstermind</string>
     <string name="placeholder_subtitle">Scaffold ready — inventory screen is #47</string>
+    <string name="placeholder_logged_in">Account created — the booster screen is #38</string>
+
+    <!-- Register (#29) -->
+    <string name="register_title">Create your account</string>
+    <string name="register_email">Email</string>
+    <string name="register_pseudo">Pseudo</string>
+    <string name="register_pseudo_hint">3 to 24 letters, digits, - or _</string>
+    <string name="register_password">Password</string>
+    <string name="register_password_hint">At least 8 characters</string>
+    <string name="register_submit">Create account</string>
+    <string name="register_go_to_login">Already have an account? Log in</string>
+    <string name="password_show">Show</string>
+    <string name="password_hide">Hide</string>
+
+    <!-- Field errors: shown under the field concerned -->
+    <string name="error_required">Required</string>
+    <string name="error_email_invalid">Enter a valid email address</string>
+    <string name="error_email_too_long">This email is too long</string>
+    <string name="error_email_taken">This email is already in use</string>
+    <string name="error_pseudo_length">Between 3 and 24 characters</string>
+    <string name="error_pseudo_characters">Only letters, digits, - and _</string>
+    <string name="error_pseudo_taken">This pseudo is already taken</string>
+    <string name="error_password_too_short">At least 8 characters</string>
+    <string name="error_password_too_long">At most 200 characters</string>
+
+    <!-- Form errors: shown above the form -->
+    <string name="error_server_unreachable">Server unreachable. Check your connection.</string>
+    <string name="error_server_rejected">The server refused these details. Check them and try again.</string>
+    <string name="error_unexpected">Something went wrong (error %1$d). Try again later.</string>
+    <string name="action_retry">Retry</string>
 </resources>

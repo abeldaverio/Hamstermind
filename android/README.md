@@ -115,20 +115,23 @@ capabilities: [JAVA_COMPILER]"*, which mentions no version and sends you
 looking in the wrong place. Android Studio's bundled JDK is newer than 17 and
 works fine — the toolchain tells it to emit 17 bytecode regardless.
 
-### The three lint warnings that are meant to stay
+### The four lint warnings that are meant to stay
 
-`./gradlew lint` reports **0 errors and 3 warnings**, all `NewerVersionAvailable`:
+`./gradlew lint` reports **0 errors and 4 warnings**, all `NewerVersionAvailable`:
 
 ```
 org.jetbrains.kotlin.plugin.compose        2.2.10 -> 2.4.21
 org.jetbrains.kotlin.plugin.serialization  2.2.10 -> 2.4.21
 org.jetbrains.kotlinx:kotlinx-serialization-json  1.9.0 -> 1.13.0
+org.jetbrains.kotlinx:kotlinx-coroutines-test     1.9.0 -> (newer)
 ```
 
 Do not "fix" them. 2.2.10 is the Kotlin version AGP 9.5 compiles with, and
 both compiler plugins (Compose, serialization) have to match the compiler they
 plug into. The serialization runtime follows: 1.9.x is the line built for
-Kotlin 2.2, newer ones need Kotlin 2.3. Lint compares against Maven Central
+Kotlin 2.2, newer ones need Kotlin 2.3. `kotlinx-coroutines-test` matches the
+coroutines runtime that lifecycle pulls in (1.9.0): a test library newer than
+the runtime it drives is asking for odd failures. Lint compares against Maven Central
 and has no idea AGP pins Kotlin. They move when AGP moves: AGP 9.6 ships
 Kotlin 2.4.20, so bump `agp`, `kotlin` and `kotlinxSerialization` in
 `gradle/libs.versions.toml` together, never one alone.
@@ -144,7 +147,7 @@ android/
 │       │   ├── MainActivity.kt       single activity; every screen is a composable in it
 │       │   ├── HamstermindApp.kt     Application: holds the single API client
 │       │   ├── net/                  API client, shared by every screen — read net/README.md
-│       │   ├── auth/                 session token storage (Keystore-encrypted)
+│       │   ├── auth/                 token storage (Keystore-encrypted), register screen
 │       │   └── ui/theme/             Color/Type/Theme — placeholder palette, real one is #63
 │       ├── main/res/                 strings, window theme, adaptive launcher icon
 │       ├── debug/                    cleartext-to-localhost network config, debug only

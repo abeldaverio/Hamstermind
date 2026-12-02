@@ -12,11 +12,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kr.ac.cau.hamstermind.auth.RegisterRoute
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
 
 /**
@@ -36,7 +41,23 @@ class MainActivity : ComponentActivity() {
                     // `innerPadding` carries the status and navigation bar
                     // insets. Dropping it is the usual reason content sits
                     // under the system bars in edge-to-edge mode.
-                    Placeholder(modifier = Modifier.padding(innerPadding))
+                    //
+                    // A two-state switch until the real navigation and session
+                    // handling of #31 replaces it.
+                    var registered by rememberSaveable { mutableStateOf(false) }
+                    if (registered) {
+                        Placeholder(
+                            subtitle = stringResource(R.string.placeholder_logged_in),
+                            modifier = Modifier.padding(innerPadding),
+                        )
+                    } else {
+                        RegisterRoute(
+                            onRegistered = { registered = true },
+                            // The Login screen is #30.
+                            onGoToLogin = {},
+                            modifier = Modifier.padding(innerPadding),
+                        )
+                    }
                 }
             }
         }
@@ -44,11 +65,10 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Stands in for the real first screen, which is #47 (inventory). It exists so
- * the scaffold is verifiably runnable, not as a design.
+ * Stands in for the logged-in screen (the booster screen, #38) until it exists.
  */
 @Composable
-private fun Placeholder(modifier: Modifier = Modifier) {
+private fun Placeholder(subtitle: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
@@ -59,7 +79,7 @@ private fun Placeholder(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = stringResource(R.string.placeholder_subtitle),
+            text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -70,6 +90,6 @@ private fun Placeholder(modifier: Modifier = Modifier) {
 @Composable
 private fun PlaceholderPreview() {
     HamstermindTheme {
-        Placeholder()
+        Placeholder(subtitle = stringResource(R.string.placeholder_subtitle))
     }
 }

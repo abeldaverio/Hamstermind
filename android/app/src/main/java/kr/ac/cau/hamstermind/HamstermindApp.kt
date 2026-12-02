@@ -2,6 +2,8 @@ package kr.ac.cau.hamstermind
 
 import android.app.Application
 import kotlin.concurrent.thread
+import kr.ac.cau.hamstermind.auth.ApiAuthRepository
+import kr.ac.cau.hamstermind.auth.AuthRepository
 import kr.ac.cau.hamstermind.auth.KeystoreTokenStore
 import kr.ac.cau.hamstermind.auth.TokenStore
 import kr.ac.cau.hamstermind.net.HamstermindApi
@@ -21,6 +23,9 @@ class HamstermindApp : Application() {
 
     /** One OkHttpClient for the app: each one owns its own connection pool and threads. */
     val api: HamstermindApi by lazy { Network.createApi(tokens) }
+
+    /** Register (and login, #30): the calls that store the token on success. */
+    val authRepository: AuthRepository by lazy { ApiAuthRepository(api, tokens) }
 
     override fun onCreate() {
         super.onCreate()

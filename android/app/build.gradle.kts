@@ -113,6 +113,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
+    // viewModel() and collectAsStateWithLifecycle() in composables (#29).
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     // The BOM has to come before the version-less compose artifacts; it is what
     // gives them their versions.
@@ -133,6 +136,8 @@ dependencies {
     // A real HTTP server on localhost, so net/ is tested through actual
     // OkHttp + Retrofit rather than through mocks of them.
     testImplementation(libs.okhttp.mockwebserver)
+    // runTest and Dispatchers.setMain, for the ViewModels.
+    testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.espresso.core)
