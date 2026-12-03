@@ -22,3 +22,11 @@ data object HomeRoute
  */
 @Serializable
 data object SettingsRoute
+
+/**
+ * The inventory (#47): the collection and the catalogue. Reached from the
+ * booster screen for now, the same way [SettingsRoute] is, because the profile
+ * (#55) that is meant to hold both entry points does not exist yet.
+ */
+@Serializable
+data object InventoryRoute

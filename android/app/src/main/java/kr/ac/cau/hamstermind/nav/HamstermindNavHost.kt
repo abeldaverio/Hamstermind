@@ -25,6 +25,7 @@ import kr.ac.cau.hamstermind.auth.LoginRoute as LoginScreenRoute
 import kr.ac.cau.hamstermind.auth.RegisterRoute as RegisterScreenRoute
 import kr.ac.cau.hamstermind.auth.SessionState
 import kr.ac.cau.hamstermind.booster.BoosterRoute
+import kr.ac.cau.hamstermind.inventory.InventoryRoute as InventoryScreenRoute
 import kr.ac.cau.hamstermind.settings.SettingsRoute as SettingsScreenRoute
 
 /**
@@ -89,6 +90,18 @@ fun HamstermindNavHost(
             BoosterRoute(
                 onLogout = onLogout,
                 onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                onOpenInventory = { nav.navigate(InventoryRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<InventoryRoute> {
+            InventoryScreenRoute(
+                // Guarded like Settings is: a double tap on Back would pop
+                // Home too and leave an empty screen.
+                onBack = { if (nav.currentDestination?.hasRoute<InventoryRoute>() == true) nav.popBackStack() },
+                // The empty collection offers a booster. Popping rather than
+                // navigating: Home is already underneath, and pushing a second
+                // copy of it would put the inventory back on the back button.
+                onGoToBooster = { if (nav.currentDestination?.hasRoute<InventoryRoute>() == true) nav.popBackStack() },
             )
         }
         composable<SettingsRoute> {

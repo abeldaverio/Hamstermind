@@ -38,6 +38,19 @@
     <string name="rarity_ultra_rare">Ultra rare</string>
     <string name="rarity_legendary">Legendary</string>
 
+    <!-- Inventory (#47) -->
+    <string name="inventory_title">Inventory</string>
+    <string name="action_inventory">Inventory</string>
+    <string name="inventory_tab_collection">My collection</string>
+    <string name="inventory_tab_catalogue">Catalogue</string>
+    <string name="inventory_empty_title">No cards yet</string>
+    <string name="inventory_empty_body">Your collection fills up as you open boosters.</string>
+    <string name="inventory_go_to_booster">Open a booster</string>
+    <!-- Not reachable with the seeded data: 280 cards are always there. Kept
+         so a server that answered with an empty catalogue shows a sentence
+         rather than a blank screen. -->
+    <string name="inventory_catalogue_empty">The catalogue is empty.</string>
+
     <!-- Shared by Register and Login -->
     <string name="field_email">Email</string>
     <string name="field_password">Password</string>

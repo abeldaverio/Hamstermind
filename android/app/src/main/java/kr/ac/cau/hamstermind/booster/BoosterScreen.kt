@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
@@ -41,6 +42,7 @@ object BoosterTags {
     const val REFRESH = "booster_refresh"
     const val SETTINGS = "booster_settings"
     const val PSEUDO = "booster_pseudo"
+    const val INVENTORY = "booster_inventory"
 }
 
 /** The logged-in home screen (#38): how many boosters, and when the next one comes. */
@@ -48,6 +50,7 @@ object BoosterTags {
 fun BoosterRoute(
     onLogout: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenInventory: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BoosterViewModel = viewModel(factory = BoosterViewModel.Factory),
 ) {
@@ -76,6 +79,7 @@ fun BoosterRoute(
         onRetry = viewModel::refresh,
         onLogout = onLogout,
         onOpenSettings = onOpenSettings,
+        onOpenInventory = onOpenInventory,
         modifier = modifier,
     )
 }
@@ -91,6 +95,7 @@ fun BoosterScreen(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenSettings: () -> Unit = {},
+    onOpenInventory: () -> Unit = {},
 ) {
     // An opened pack takes the whole screen: the reveal, then the summary.
     val opened = state.opened
@@ -133,6 +138,17 @@ fun BoosterScreen(
         state.error?.let { ErrorLine(it, onRetry) }
 
         StockPanel(state, onOpen)
+
+        // The inventory (#47) hangs off the home screen rather than the header
+        // row: it is a destination, not a utility like Settings and Log out,
+        // and a third TextButton up there squeezes the title on a 360 dp
+        // phone. It moves under the profile when #55 exists.
+        OutlinedButton(
+            onClick = onOpenInventory,
+            modifier = Modifier.fillMaxWidth().testTag(BoosterTags.INVENTORY),
+        ) {
+            Text(stringResource(R.string.action_inventory))
+        }
     }
 }
 
