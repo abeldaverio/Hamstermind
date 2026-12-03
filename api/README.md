@@ -350,6 +350,41 @@ Two decisions that look like bugs and are not:
 - **Cards you already own are not filtered out.** There is no mercy rule, and a
   player at 100 % completion must still be able to open a pack.
 
+### Reading the catalogue
+
+`GET /hamsters` is paginated because it has to be, not as an optimisation: 280
+cards in one response is several hundred kilobytes for Android to deserialise
+before it can draw anything, followed by 280 simultaneous image loads. The
+`page_size <= 100` cap lives in the zod schema, so it is visible in
+`/openapi.json` to the client rather than hidden in a handler.
+
+Three things the query gets right and a naive one does not:
+
+- **`ORDER BY name, id`.** Without an explicit order PostgreSQL promises nothing
+  between two queries, so cards appear twice or vanish between `page=1` and
+  `page=2`. `id` is the tie-breaker because the generated card names are *not*
+  unique.
+- **`total` is the filtered count**, computed by the same filter function as the
+  page. Always returning 280 makes the Android infinite scroll (6.6) keep asking
+  for pages that do not exist.
+- **The tags come back in the same query**, as a correlated `array_agg`
+  subquery, not one query per card — and the `tag` filter is an `EXISTS`, not a
+  join, because a card carrying two matching tags would come back twice through
+  a join and be counted twice in `total`.
+
+A page past the end is `200` with `items: []`, never a `404`: the client stops on
+an empty page and would read an error as a network failure.
+
+Two things about the data itself, both of which would be a `500` if the contract
+had been written optimistically:
+
+- **`likes` is `NULL` on all 280 cards** until EPIC-1 runs with an Instagram
+  login (issue #4), so the field is nullable in the schema.
+- **`tags` is `[]` on all 280 cards.** Tags are out of scope (issues #6/#7/#8
+  closed) and both tables are empty. The aggregation above is real rather than a
+  hardcoded `[]`, so the decision stays reversible, and `?tag=` remains a valid
+  parameter that simply matches nothing.
+
 ### Opening a booster — one transaction, one lock
 
 `POST /me/packs/open` is the most critical endpoint of the backend, and all of
@@ -507,7 +542,8 @@ the contract), and the handlers land one ticket at a time:
 | `PATCH /me` | **implemented** (4.9), hits Postgres |
 | `DELETE /me` | **implemented** (4.9), hits Postgres |
 | `POST /me/packs/open` | **implemented** (5.3), hits Postgres |
-| the other 6 | declared only — they answer `404 NOT_FOUND` |
+| `GET /hamsters` | **implemented** (6.1), hits Postgres |
+| the other 5 | declared only — they answer `404 NOT_FOUND` |
 
 EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
 `"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
@@ -679,6 +715,7 @@ api/
       auth.ts           register + login                     (4.1, 4.2)
       me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
       packs.ts          POST /me/packs/open                  (5.3)
+      hamsters.ts       GET /hamsters                        (6.1)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
     packs/
       accrual.ts        accrue: credits + the new anchor     (5.2)
@@ -686,7 +723,7 @@ api/
       cards.ts          rarity -> a real card, takes a trx   (5.1)
       open-pack.ts      THE transaction + the row lock       (5.3)
     catalogue/
-      hamsters.ts       row -> Hamster, shared with EPIC-6   (5.3)
+      hamsters.ts       row -> Hamster, list + filters       (5.3, 6.1)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

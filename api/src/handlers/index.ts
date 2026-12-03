@@ -3,12 +3,14 @@ import type { ALL_ROUTES } from '../routes/index.js';
 import {
   deleteMeRoute,
   getMeRoute,
+  listHamstersRoute,
   loginRoute,
   openPackRoute,
   registerRoute,
   updateMeRoute,
 } from '../routes/index.js';
 import { mountAuthHandlers } from './auth.js';
+import { mountCatalogueHandlers } from './hamsters.js';
 import { mountMeHandlers } from './me.js';
 import { mountPackHandlers } from './packs.js';
 
@@ -33,6 +35,7 @@ export function mountHandlers(app: App): ReadonlySet<Route> {
   mountAuthHandlers(app);
   mountMeHandlers(app);
   mountPackHandlers(app);
+  mountCatalogueHandlers(app);
 
   return new Set<Route>([
     registerRoute,
@@ -41,5 +44,6 @@ export function mountHandlers(app: App): ReadonlySet<Route> {
     updateMeRoute,
     deleteMeRoute,
     openPackRoute,
+    listHamstersRoute,
   ]);
 }

@@ -86,11 +86,11 @@ edit database/scripts/00_schemas.sql  ->  ./scripts/db-reset.sh  ->  npm run db:
 
 The 12 endpoints were **declared in OpenAPI before being implemented** (issue 3.4; the real
 handlers are EPIC-4 to EPIC-7, one ticket at a time). `src/handlers/index.ts` is the list of the
-ones that are mounted for real — all of EPIC-4 plus pack opening: `POST /auth/register`,
-`POST /auth/login`, `GET /me`, `PATCH /me`, `DELETE /me` and `POST /me/packs/open`.
-Consequences when you run the API for real:
+ones that are mounted for real — all of EPIC-4, pack opening and the catalogue:
+`POST /auth/register`, `POST /auth/login`, `GET /me`, `PATCH /me`, `DELETE /me`,
+`POST /me/packs/open` and `GET /hamsters`. Consequences when you run the API for real:
 
-- the other 6 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
+- the other 5 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
 - an unknown path requested **without** a token answers `401`, not `404`, because
   `app.use('*', auth)` runs before routing resolves
 - `npm test` needs `docker compose up -d db`: the handler tests insert real rows (they clean up
@@ -192,6 +192,11 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   and READ COMMITTED reports no error at all. `was_new` comes from the collection upsert's
   `RETURNING amount`, never from a prior SELECT, and `first_obtained_at` stays out of the
   `DO UPDATE`. Nothing that only shapes the response runs under the lock.
+- A paginated list applies **one filter function to both the page and its count**
+  (`listHamsters` in `api/src/catalogue/hamsters.ts`). An unfiltered `total` makes the Android
+  infinite scroll ask for pages that do not exist. Order on `name` **and** `id`: card names are
+  not unique, and without a stable order rows repeat or vanish between pages. Filter tags with
+  `EXISTS`, never a join, or a card with two matching tags is counted twice.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at
