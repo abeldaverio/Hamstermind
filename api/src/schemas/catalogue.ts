@@ -92,5 +92,8 @@ export const PackOpeningSchema = z
     },
   });
 
+/** One line of the inventory: a card, how many copies, and since when. */
+export type CollectionItem = z.infer<typeof CollectionItemSchema>;
+
 /** The 200 body of `POST /me/packs/open`. */
 export type PackOpening = z.infer<typeof PackOpeningSchema>;

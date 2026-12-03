@@ -350,6 +350,212 @@ Two decisions that look like bugs and are not:
 - **Cards you already own are not filtered out.** There is no mercy rule, and a
   player at 100 % completion must still be able to open a pack.
 
+### Reading the catalogue
+
+`GET /hamsters` is paginated because it has to be, not as an optimisation: 280
+cards in one response is several hundred kilobytes for Android to deserialise
+before it can draw anything, followed by 280 simultaneous image loads. The
+`page_size <= 100` cap lives in the zod schema, so it is visible in
+`/openapi.json` to the client rather than hidden in a handler.
+
+Three things the query gets right and a naive one does not:
+
+- **`ORDER BY name, id`.** Without an explicit order PostgreSQL promises nothing
+  between two queries, so cards appear twice or vanish between `page=1` and
+  `page=2`. `id` is the tie-breaker because the generated card names are *not*
+  unique.
+- **`total` is the filtered count**, computed by the same filter function as the
+  page. Always returning 280 makes the Android infinite scroll (6.6) keep asking
+  for pages that do not exist.
+- **The tags come back in the same query**, as a correlated `array_agg`
+  subquery, not one query per card — and the `tag` filter is an `EXISTS`, not a
+  join, because a card carrying two matching tags would come back twice through
+  a join and be counted twice in `total`.
+
+A page past the end is `200` with `items: []`, never a `404`: the client stops on
+an empty page and would read an error as a network failure.
+
+Two things about the data itself, both of which would be a `500` if the contract
+had been written optimistically:
+
+- **`likes` is `NULL` on all 280 cards** until EPIC-1 runs with an Instagram
+  login (issue #4), so the field is nullable in the schema.
+- **`tags` is `[]` on all 280 cards.** Tags are out of scope (issues #6/#7/#8
+  closed) and both tables are empty. The aggregation above is real rather than a
+  hardcoded `[]`, so the decision stays reversible, and `?tag=` remains a valid
+  parameter that simply matches nothing.
+
+### Writing the showcase
+
+`PUT /me/showcase` is a **full replacement**: what the client sends *is* the
+showcase afterwards, and a position absent from the array becomes empty. That
+makes it idempotent, testable in one request, and it relieves the app of
+computing diffs or holding an intermediate state. There is no `showcase` table —
+one showcase per player, so `showcase_slot(user_id, position, hamster_id)` is
+enough and the title lives on `user.showcase_title`.
+
+**Every check happens before the transaction writes anything**, in this order:
+
+| check | answer |
+|---|---|
+| two slots at the same position | `422 DUPLICATE_POSITION` |
+| the same card in two positions | `422 DUPLICATE_CARD` |
+| a card the player does not own | `422 CARD_NOT_OWNED`, naming the card |
+| then, and only then | `UPDATE` title · `DELETE` slots · multi-row `INSERT` |
+
+Validating up front is the point. Catching `CARD_NOT_OWNED` halfway through the
+inserts means the `DELETE` has already run; the rollback saves the data, but
+only if the throw really happens inside the transaction — so the ownership of
+all nine cards is checked in **one** query before it opens. A test asserts that
+after a `422` the previous slots *and* the previous title are still there,
+reading the database rather than resending the body.
+
+`DUPLICATE_CARD` is the constraint `showcase_slot_unique_card` answered in
+advance: letting Postgres raise it would be a `500` where the contract promises
+a `422`. The rule exists because the best showcase under the score of 7.2 would
+otherwise be nine copies of your best legendary.
+
+`title` is **nullable and optional**, and both mean "no title". This is a
+replacement, so an absent title describes a showcase without one — unlike
+`PATCH /me`, where absent means "leave it alone". A required `title` would
+answer `422` to `{"slots":[]}`, which is exactly what the editor's "clear
+everything" button sends.
+
+`DELETE /me/showcase/{position}` empties one slot: `204` with **no body**, so
+the client refetches the profile — that is the decision, written here so C is
+not guessing. `404` when that position was already empty, `422` outside `1..9`
+or for a non-number, and the position is always scoped by the token's user id,
+so it can only ever address the caller's own showcase. **Deleting a slot is not
+deleting a card**: the `collection` row stays, the player still owns the
+hamster.
+
+The 3x3 editor must not call `DELETE` nine times to save a rearrangement:
+`PUT` is the atomic save, `DELETE` is for removing one card.
+
+### The public profile, and the leak it would be
+
+`GET /users/{pseudo}` is the **only public route with a path parameter**, and
+the reason the OpenAPI security scheme is attached route by route instead of
+globally. It answers with no `Authorization` header at all — which is also what
+makes it demonstrable from a browser during the presentation.
+
+**It starts from the `user` table, which holds `email` and `password_hash`.**
+One `select *`, one `return user`, even a partial spread, and every player's
+email becomes scrapable by anyone who knows a pseudo; an exposed argon2 hash is
+worse. Three layers, all three deliberate:
+
+1. the `SELECT` names three columns — `id`, `pseudo`, `created_at`
+2. the response is built field by field, never from the row
+3. a test asserts the **raw serialised body** contains none of `email`,
+   `password`, `password_hash`, `pack_credit`, `last_accrual_at`, nor the
+   player's uuid — on the text, not on parsed keys, so a nested field is caught
+   too
+
+The lookup **lowercases the pseudo**, so `/users/Gauthier` and
+`/users/gauthier` are the same player; without it a profile link typed with a
+capital 404s on an account that exists. The parameter is validated by the same
+`PseudoSchema` as registration, so a `404` always means "no such player" and
+never "that pseudo could never have been stored" — those are `422`s.
+
+A player with no showcase gets `slots: []`, `score: 0`, `title: null` — not a
+`404`, not a `500`. And `completion_percent` and the showcase come from
+`getCompletion` and `loadShowcase`, the same functions `GET /me` and
+`PUT /me/showcase` use, so the public page cannot disagree with the owner's own
+view. Two tests pin that down: equality with `GET /me`'s percentage, and
+object equality with what `PUT /me/showcase` returned.
+
+### The showcase score
+
+`computeShowcaseScore` (`src/showcase/score.ts`) is a pure function and the
+**only** place the weights `common 1 / rare 3 / ultra-rare 10 / legendary 30`
+appear in `src/` — a test walks the tree to assert that. It will be consumed by
+`PUT /me/showcase` (7.1) and `GET /users/{pseudo}` (7.3) and displayed on both
+the profile and the public page, so a second copy in a SQL expression would end
+up showing two different scores for the same showcase.
+
+Maximum **270**: nine legendaries. The score is summed over the slots that are
+*actually filled*, not over nine values some of which would be `null` — an
+empty slot does not score 0 by a typing accident, it simply is not in the sum.
+
+`ultra-rare` carries a **hyphen**, as in the PostgreSQL enum and in the
+contract. An `ultraRare` key would make the lookup return `undefined` and put a
+`NaN` in the response, which serialises as `null` and crashes a non-nullable
+Kotlin field far from the mistake — so an unknown rarity throws instead.
+
+### Completion
+
+`getCompletion` (`src/catalogue/completion.ts`) is the single implementation,
+shared by `GET /me` and — when 7.3 lands — `GET /users/{pseudo}`, which keeps
+only `percent` from it. Two copies would eventually disagree, and the player
+would read one percentage on their profile and another on their public page.
+
+**One query**, a `LEFT JOIN` grouped by rarity, with the user id inside the join
+condition rather than in a `WHERE` — a `WHERE` would drop every card the player
+does *not* own, and with it the totals the query exists to compute. A test
+counts the statements through a logged Kysely, so "one query" is asserted rather
+than claimed.
+
+Four things that are each a visible bug if done the obvious way:
+
+| rule | what the obvious version does |
+|---|---|
+| `COUNT(DISTINCT collection.hamster_id)` | `SUM(amount)` yields *"138 % completion"* for a player with duplicates |
+| the totals are read from the table | hard-coding 145/86/39/10 gives a wrong percentage from the first card deletion |
+| the four keys always present, zeroed | a `GROUP BY` over owned cards alone returns `{}` for a new account, and C's non-nullable Kotlin fields fail |
+| `Math.round(x * 10) / 10` | `toFixed(1)` returns a **string** and breaks the schema's `number` |
+
+`total` counts only cards that **have** a rarity. A rarity-less card cannot be
+drawn by the weighted engine, so counting it would put part of the catalogue
+permanently out of reach and make 100 % unattainable — and it keeps the
+invariant the contract promises, that the four tier totals add up to `total`.
+Today all 280 cards have one.
+
+Today's figures: `total` **280**, tiers **145 / 86 / 39 / 10**. The ticket text
+says 288 and 145/86/43/14; 288 is the number of Instagram posts, 8 of which were
+rejected by hand.
+
+### The inventory, and the two meanings of "total"
+
+`GET /me/collection` lists the cards the player owns, with `amount` and
+`first_obtained_at`. The user id comes from the **verified token and from
+nowhere else** — a `?user_id=` parameter here would hand every player's
+collection to anyone who can guess a UUID.
+
+```
+total_owned   COUNT of distinct cards owned   — never SUM(amount)
+total_cards   COUNT(*) FROM hamsters          — read from the table, not 280 in the source
+```
+
+`SUM(amount)` is the trap: the two diverge from the very first duplicate, and
+swapping them makes the app display *"612 / 280"*.
+
+**`total_owned` does not follow the filters, and `GET /hamsters`'s `total`
+does.** That looks inconsistent and is deliberate:
+
+| field | follows the filter? | because |
+|---|---|---|
+| `GET /hamsters` → `total` | **yes** | it drives the pagination; an unfiltered count makes the infinite scroll ask for pages that do not exist |
+| `GET /me/collection` → `total_owned` | **no** | it is half of a progress pair, *"4 of 280"*, next to an unfiltered `total_cards`; the filtered count is `items.length` |
+
+The collection is **not paginated**: it is bounded by the catalogue, 280 rows at
+worst, unlike the open-ended `/hamsters`. The client still reads `total_owned`
+rather than counting `items`, so adding pagination later costs it nothing.
+
+`sort=rarity` orders **ascending**, and that is not a typo. The PostgreSQL enum
+is declared `('legendary','ultra-rare','rare','common')` and an enum sorts by
+declaration order, so `ASC` puts the legendary first; `DESC` would open the
+screen on the commons. Verified against the live database. `sort=obtained` is
+newest first — after a draw, the player wants to see what they just got — and
+every sort ends on `hamsters.id`, because card names are not unique and ties
+would otherwise drift between two identical requests.
+
+`GET /hamsters/{id}` reuses the same mapper and the same tag aggregation as the
+list, and a test asserts strict JSON equality between the two. Building
+`image_url` differently in the two endpoints means the detail page shows a
+different image from the grid — the kind of discrepancy you only notice at the
+defence. A malformed id is a `422` from the schema, never a `500` from Postgres
+refusing the cast.
+
 ### Opening a booster — one transaction, one lock
 
 `POST /me/packs/open` is the most critical endpoint of the backend, and all of
@@ -507,11 +713,22 @@ the contract), and the handlers land one ticket at a time:
 | `PATCH /me` | **implemented** (4.9), hits Postgres |
 | `DELETE /me` | **implemented** (4.9), hits Postgres |
 | `POST /me/packs/open` | **implemented** (5.3), hits Postgres |
-| the other 6 | declared only — they answer `404 NOT_FOUND` |
+| `GET /hamsters` | **implemented** (6.1), hits Postgres |
+| `GET /hamsters/{id}` | **implemented** (6.2), hits Postgres |
+| `GET /me/collection` | **implemented** (6.3), hits Postgres |
+| `PUT /me/showcase` | **implemented** (7.1), hits Postgres |
+| `DELETE /me/showcase/{position}` | **implemented** (7.8), hits Postgres |
+| `GET /users/{pseudo}` | **implemented** (7.3), hits Postgres |
+
+**All 12 endpoints of the frozen contract now answer from Postgres.** `MOCK=1`
+is no longer the only way to see the API work — it stays for offline Android
+work and for the fixtures' deliberately awkward data.
 
 EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
 `"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
-(`DELETE /me`).
+(`DELETE /me`). `showcase_slot` carries the same four: Create and Update through
+`PUT /me/showcase`, Read through `GET /users/{pseudo}`, Delete through
+`DELETE /me/showcase/{position}`.
 
 `src/handlers/index.ts` is the list: a route named there is mounted with a real
 handler, anything else is registered in the document alone. `MOCK=1` serves all
@@ -679,6 +896,10 @@ api/
       auth.ts           register + login                     (4.1, 4.2)
       me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
       packs.ts          POST /me/packs/open                  (5.3)
+      hamsters.ts       GET /hamsters, GET /hamsters/{id}     (6.1, 6.2)
+      collection.ts     GET /me/collection                   (6.3)
+      showcase.ts       PUT + DELETE /me/showcase            (7.1, 7.8)
+      users.ts          GET /users/{pseudo}, public          (7.3)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
     packs/
       accrual.ts        accrue: credits + the new anchor     (5.2)
@@ -686,7 +907,13 @@ api/
       cards.ts          rarity -> a real card, takes a trx   (5.1)
       open-pack.ts      THE transaction + the row lock       (5.3)
     catalogue/
-      hamsters.ts       row -> Hamster, shared with EPIC-6   (5.3)
+      hamsters.ts       row -> Hamster, list + filters       (5.3, 6.1, 6.2)
+      collection.ts     the inventory query + its totals     (6.3)
+      completion.ts     getCompletion, one query, shared     (6.4)
+    showcase/
+      score.ts          weights 1/3/10/30, PURE, no DB       (7.2)
+      replace.ts        the transaction + loadShowcase       (7.1, 7.8)
+      profile.ts        the public profile allow-list        (7.3)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

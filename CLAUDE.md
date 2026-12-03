@@ -114,11 +114,9 @@ edit database/scripts/00_schemas.sql  ->  ./scripts/db-reset.sh  ->  npm run db:
 
 The 12 endpoints were **declared in OpenAPI before being implemented** (issue 3.4; the real
 handlers are EPIC-4 to EPIC-7, one ticket at a time). `src/handlers/index.ts` is the list of the
-ones that are mounted for real — all of EPIC-4 plus pack opening: `POST /auth/register`,
-`POST /auth/login`, `GET /me`, `PATCH /me`, `DELETE /me` and `POST /me/packs/open`.
-Consequences when you run the API for real:
+ones mounted for real, and **all 12 are now there** — EPIC-4 through EPIC-7 are implemented
+against Postgres. Consequences when you run the API for real:
 
-- the other 6 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
 - an unknown path requested **without** a token answers `401`, not `404`, because
   `app.use('*', auth)` runs before routing resolves
 - `npm test` needs `docker compose up -d db`: the handler tests insert real rows (they clean up
@@ -222,6 +220,37 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   and READ COMMITTED reports no error at all. `was_new` comes from the collection upsert's
   `RETURNING amount`, never from a prior SELECT, and `first_obtained_at` stays out of the
   `DO UPDATE`. Nothing that only shapes the response runs under the lock.
+- A paginated list applies **one filter definition to both the page and its count**
+  (`hamsterFilterClauses` in `api/src/catalogue/hamsters.ts`, shared with the collection query).
+  An unfiltered `total` makes the Android infinite scroll ask for pages that do not exist. Order
+  on `name` **and** `id`: card names are not unique, and without a stable order rows repeat or
+  vanish between pages. Filter tags with `EXISTS`, never a join, or a card with two matching
+  tags is counted twice.
+- `GET /me/collection`'s `total_owned` is a `COUNT` of distinct cards and is **deliberately
+  unfiltered**: it is half of a progress pair with `total_cards`, not a paging cursor — the
+  opposite choice from `GET /hamsters`'s `total`, for the opposite reason. `SUM(amount)` there
+  is the bug that displays "612 / 280". `sort=rarity` is **ascending**, because the Postgres
+  enum is declared legendary-first.
+- Completion lives once, in `getCompletion` (`api/src/catalogue/completion.ts`): one `LEFT JOIN`
+  grouped by rarity, with the user id in the **join condition** (a `WHERE` there would drop the
+  totals), `COUNT(DISTINCT hamster_id)` and never `SUM(amount)`, totals read from the table and
+  never hard-coded, the four rarity keys always present at zero, and `Math.round(x*10)/10`
+  rather than `toFixed(1)`, which returns a string.
+- The showcase weights `1/3/10/30` live **only** in `api/src/showcase/score.ts`, and
+  `computeShowcaseScore` is pure (no DB). `ultra-rare` carries a hyphen everywhere; a
+  camelCase key makes the lookup `undefined` and ships a `NaN` score, so an unknown rarity
+  throws instead. Max 270, and the score covers the filled slots only.
+- `PUT /me/showcase` validates **everything before the transaction opens** (duplicate
+  positions, the same card twice, ownership of all nine cards in one query). Catching
+  `CARD_NOT_OWNED` mid-insert means the `DELETE` already ran. `DUPLICATE_CARD` answers the
+  `showcase_slot_unique_card` constraint in advance, because letting Postgres raise it is a 500
+  where the contract promises a 422. `DELETE /me/showcase/{position}` returns 204 with no body
+  (the client refetches) and never touches the `collection` row — a slot is not a card.
+- `GET /users/{pseudo}` is **public and reads the `user` table**, so its response is an
+  allow-list built field by field (`api/src/showcase/profile.ts`) — never a row, never a
+  spread. `tests/users-public.test.ts` asserts the raw body contains no `email`,
+  `password_hash`, `pack_credit`, `last_accrual_at` or uuid; keep that test passing, it is the
+  only thing standing between a pseudo and every player's email.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at
