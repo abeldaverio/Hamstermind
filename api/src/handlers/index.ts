@@ -6,8 +6,10 @@ import {
   getHamsterRoute,
   getMeRoute,
   listHamstersRoute,
+  clearShowcaseSlotRoute,
   loginRoute,
   openPackRoute,
+  replaceShowcaseRoute,
   registerRoute,
   updateMeRoute,
 } from '../routes/index.js';
@@ -16,6 +18,7 @@ import { mountCollectionHandlers } from './collection.js';
 import { mountCatalogueHandlers } from './hamsters.js';
 import { mountMeHandlers } from './me.js';
 import { mountPackHandlers } from './packs.js';
+import { mountShowcaseHandlers } from './showcase.js';
 
 type Route = (typeof ALL_ROUTES)[number];
 
@@ -40,6 +43,7 @@ export function mountHandlers(app: App): ReadonlySet<Route> {
   mountPackHandlers(app);
   mountCatalogueHandlers(app);
   mountCollectionHandlers(app);
+  mountShowcaseHandlers(app);
 
   return new Set<Route>([
     registerRoute,
@@ -51,5 +55,7 @@ export function mountHandlers(app: App): ReadonlySet<Route> {
     listHamstersRoute,
     getHamsterRoute,
     getCollectionRoute,
+    replaceShowcaseRoute,
+    clearShowcaseSlotRoute,
   ]);
 }

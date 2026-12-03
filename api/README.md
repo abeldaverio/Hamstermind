@@ -385,6 +385,53 @@ had been written optimistically:
   hardcoded `[]`, so the decision stays reversible, and `?tag=` remains a valid
   parameter that simply matches nothing.
 
+### Writing the showcase
+
+`PUT /me/showcase` is a **full replacement**: what the client sends *is* the
+showcase afterwards, and a position absent from the array becomes empty. That
+makes it idempotent, testable in one request, and it relieves the app of
+computing diffs or holding an intermediate state. There is no `showcase` table —
+one showcase per player, so `showcase_slot(user_id, position, hamster_id)` is
+enough and the title lives on `user.showcase_title`.
+
+**Every check happens before the transaction writes anything**, in this order:
+
+| check | answer |
+|---|---|
+| two slots at the same position | `422 DUPLICATE_POSITION` |
+| the same card in two positions | `422 DUPLICATE_CARD` |
+| a card the player does not own | `422 CARD_NOT_OWNED`, naming the card |
+| then, and only then | `UPDATE` title · `DELETE` slots · multi-row `INSERT` |
+
+Validating up front is the point. Catching `CARD_NOT_OWNED` halfway through the
+inserts means the `DELETE` has already run; the rollback saves the data, but
+only if the throw really happens inside the transaction — so the ownership of
+all nine cards is checked in **one** query before it opens. A test asserts that
+after a `422` the previous slots *and* the previous title are still there,
+reading the database rather than resending the body.
+
+`DUPLICATE_CARD` is the constraint `showcase_slot_unique_card` answered in
+advance: letting Postgres raise it would be a `500` where the contract promises
+a `422`. The rule exists because the best showcase under the score of 7.2 would
+otherwise be nine copies of your best legendary.
+
+`title` is **nullable and optional**, and both mean "no title". This is a
+replacement, so an absent title describes a showcase without one — unlike
+`PATCH /me`, where absent means "leave it alone". A required `title` would
+answer `422` to `{"slots":[]}`, which is exactly what the editor's "clear
+everything" button sends.
+
+`DELETE /me/showcase/{position}` empties one slot: `204` with **no body**, so
+the client refetches the profile — that is the decision, written here so C is
+not guessing. `404` when that position was already empty, `422` outside `1..9`
+or for a non-number, and the position is always scoped by the token's user id,
+so it can only ever address the caller's own showcase. **Deleting a slot is not
+deleting a card**: the `collection` row stays, the player still owns the
+hamster.
+
+The 3x3 editor must not call `DELETE` nine times to save a rearrangement:
+`PUT` is the atomic save, `DELETE` is for removing one card.
+
 ### The showcase score
 
 `computeShowcaseScore` (`src/showcase/score.ts`) is a pure function and the
@@ -637,7 +684,9 @@ the contract), and the handlers land one ticket at a time:
 | `GET /hamsters` | **implemented** (6.1), hits Postgres |
 | `GET /hamsters/{id}` | **implemented** (6.2), hits Postgres |
 | `GET /me/collection` | **implemented** (6.3), hits Postgres |
-| the other 3 | declared only — they answer `404 NOT_FOUND` |
+| `PUT /me/showcase` | **implemented** (7.1), hits Postgres |
+| `DELETE /me/showcase/{position}` | **implemented** (7.8), hits Postgres |
+| `GET /users/{pseudo}` | declared only — answers `404 NOT_FOUND` |
 
 EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
 `"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
@@ -811,6 +860,7 @@ api/
       packs.ts          POST /me/packs/open                  (5.3)
       hamsters.ts       GET /hamsters, GET /hamsters/{id}     (6.1, 6.2)
       collection.ts     GET /me/collection                   (6.3)
+      showcase.ts       PUT + DELETE /me/showcase            (7.1, 7.8)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
     packs/
       accrual.ts        accrue: credits + the new anchor     (5.2)
@@ -823,6 +873,7 @@ api/
       completion.ts     getCompletion, one query, shared     (6.4)
     showcase/
       score.ts          weights 1/3/10/30, PURE, no DB       (7.2)
+      replace.ts        the transaction + loadShowcase       (7.1, 7.8)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

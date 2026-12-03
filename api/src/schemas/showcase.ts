@@ -46,10 +46,21 @@ export const SHOWCASE_EXAMPLE = {
   score: 143,
 };
 
-/** The body of PUT /me/showcase: the whole showcase, replaced in one shot. */
+/** What the client sends for one slot, as a type. */
+export type ShowcaseSlotInput = z.infer<typeof ShowcaseSlotInputSchema>;
+
+/**
+ * The body of PUT /me/showcase: the whole showcase, replaced in one shot.
+ *
+ * `title` is nullable AND optional, and both mean the same thing here — clear
+ * it. This is a replacement, so an absent title describes a showcase without
+ * one; `PATCH /me` is the endpoint where absent means "leave it alone". Making
+ * it required would answer 422 to `{"slots":[]}`, which is exactly what the
+ * editor's "clear everything" button sends.
+ */
 export const ShowcasePutBodySchema = z
   .object({
-    title: z.string().max(128).nullable(),
+    title: z.string().max(128).nullable().optional(),
     slots: z.array(ShowcaseSlotInputSchema).max(9),
   })
   .openapi('ShowcasePutBody', {

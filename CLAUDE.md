@@ -86,12 +86,13 @@ edit database/scripts/00_schemas.sql  ->  ./scripts/db-reset.sh  ->  npm run db:
 
 The 12 endpoints were **declared in OpenAPI before being implemented** (issue 3.4; the real
 handlers are EPIC-4 to EPIC-7, one ticket at a time). `src/handlers/index.ts` is the list of the
-ones that are mounted for real — all of EPIC-4, pack opening and EPIC-6:
+ones that are mounted for real — everything except `GET /users/{pseudo}` (7.3):
 `POST /auth/register`, `POST /auth/login`, `GET /me`, `PATCH /me`, `DELETE /me`,
-`POST /me/packs/open`, `GET /hamsters`, `GET /hamsters/{id}` and `GET /me/collection`.
-Consequences when you run the API for real:
+`POST /me/packs/open`, `GET /hamsters`, `GET /hamsters/{id}`, `GET /me/collection`,
+`PUT /me/showcase` and `DELETE /me/showcase/{position}`. Consequences when you run the API
+for real:
 
-- the other 3 paths answer `404 NOT_FOUND`, so a 404 there means "not written yet", not "bug"
+- `GET /users/{pseudo}` answers `404 NOT_FOUND`, which means "not written yet", not "bug"
 - an unknown path requested **without** a token answers `401`, not `404`, because
   `app.use('*', auth)` runs before routing resolves
 - `npm test` needs `docker compose up -d db`: the handler tests insert real rows (they clean up
@@ -213,6 +214,12 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   `computeShowcaseScore` is pure (no DB). `ultra-rare` carries a hyphen everywhere; a
   camelCase key makes the lookup `undefined` and ships a `NaN` score, so an unknown rarity
   throws instead. Max 270, and the score covers the filled slots only.
+- `PUT /me/showcase` validates **everything before the transaction opens** (duplicate
+  positions, the same card twice, ownership of all nine cards in one query). Catching
+  `CARD_NOT_OWNED` mid-insert means the `DELETE` already ran. `DUPLICATE_CARD` answers the
+  `showcase_slot_unique_card` constraint in advance, because letting Postgres raise it is a 500
+  where the contract promises a 422. `DELETE /me/showcase/{position}` returns 204 with no body
+  (the client refetches) and never touches the `collection` row — a slot is not a card.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at
