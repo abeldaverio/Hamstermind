@@ -1,5 +1,5 @@
-import { type SelectQueryBuilder, sql } from 'kysely';
-import type { DB, Rarity } from '../db-types.js';
+import { type Expression, type SqlBool, sql } from 'kysely';
+import type { Rarity } from '../db-types.js';
 import type { Executor } from '../packs/cards.js';
 import type { Hamster } from '../schemas/hamster.js';
 
@@ -23,7 +23,7 @@ import type { Hamster } from '../schemas/hamster.js';
  * closed) and both tables are empty — but the aggregation is real, so the
  * decision stays reversible and `tags` never has to be special-cased again.
  */
-const TAGS = sql<string[]>`coalesce(
+export const TAGS = sql<string[]>`coalesce(
   (select array_agg(t."label" order by t."label")
      from "hamster_tag" ht
      join "tag" t on t."id" = ht."tag_id"
@@ -31,7 +31,7 @@ const TAGS = sql<string[]>`coalesce(
   '{}'
 )`;
 
-const COLUMNS = ['id', 'name', 'description', 'artist', 'url', 'source', 'rarity', 'likes'] as const;
+export const COLUMNS = ['id', 'name', 'description', 'artist', 'url', 'source', 'rarity', 'likes'] as const;
 
 type HamsterRow = {
   id: string;
@@ -77,32 +77,36 @@ export type HamsterFilters = {
 };
 
 /**
- * The filters, applied identically to the page and to its count. Sharing one
- * function is the point: `total` computed with different filters than the items
- * is what makes an infinite scroll ask for pages that do not exist.
+ * The filters, as SQL fragments rather than a chain on a typed query builder.
+ *
+ * The reason is reuse: `GET /hamsters` filters over `hamsters` alone while
+ * `GET /me/collection` (6.3) filters over a `collection` join, and Kysely
+ * cannot type one builder helper across both FROM clauses. Fragments that name
+ * the table explicitly work on any query that includes `hamsters`, which keeps
+ * ONE definition of these two clauses — `total` computed with different filters
+ * than the items is what makes an infinite scroll ask for pages that do not
+ * exist.
  */
-function applyFilters<O>(
-  qb: SelectQueryBuilder<DB, 'hamsters', O>,
-  filters: HamsterFilters,
-): SelectQueryBuilder<DB, 'hamsters', O> {
-  let q = qb;
-  if (filters.rarity !== undefined) q = q.where('rarity', '=', filters.rarity);
+export function hamsterFilterClauses(filters: HamsterFilters): Expression<SqlBool>[] {
+  const clauses: Expression<SqlBool>[] = [];
+
+  if (filters.rarity !== undefined) {
+    clauses.push(sql<SqlBool>`"hamsters"."rarity" = ${filters.rarity}`);
+  }
+
   if (filters.tag !== undefined) {
     // EXISTS, not a join: a card carrying two matching tags would come back
     // twice through a join, and `total` would count it twice.
-    const tag = filters.tag;
-    q = q.where((eb) =>
-      eb.exists(
-        eb
-          .selectFrom('hamster_tag')
-          .innerJoin('tag', 'tag.id', 'hamster_tag.tag_id')
-          .select('hamster_tag.hamster_id')
-          .whereRef('hamster_tag.hamster_id', '=', 'hamsters.id')
-          .where('tag.label', '=', tag),
-      ),
-    );
+    clauses.push(sql<SqlBool>`exists (
+      select 1
+        from "hamster_tag" ht
+        join "tag" t on t."id" = ht."tag_id"
+       where ht."hamster_id" = "hamsters"."id"
+         and t."label" = ${filters.tag}
+    )`);
   }
-  return q;
+
+  return clauses;
 }
 
 export type HamsterPage = {
@@ -124,16 +128,22 @@ export async function listHamsters(
   page: number,
   pageSize: number,
 ): Promise<HamsterPage> {
-  const rows = await applyFilters(exec.selectFrom('hamsters'), filters)
+  const clauses = hamsterFilterClauses(filters);
+
+  const rows = await exec
+    .selectFrom('hamsters')
     .select([...COLUMNS, TAGS.as('tags')])
+    .where((eb) => eb.and(clauses))
     .orderBy('name')
     .orderBy('id')
     .limit(pageSize)
     .offset((page - 1) * pageSize)
     .execute();
 
-  const counted = await applyFilters(exec.selectFrom('hamsters'), filters)
+  const counted = await exec
+    .selectFrom('hamsters')
     .select((eb) => eb.fn.countAll<string>().as('total'))
+    .where((eb) => eb.and(clauses))
     .executeTakeFirstOrThrow();
 
   return { items: rows.map(toHamster), total: Number(counted.total) };
@@ -159,4 +169,21 @@ export async function loadHamstersByIds(
     .execute();
 
   return new Map(rows.map((row) => [row.id, toHamster(row)]));
+}
+
+/**
+ * One card by id, or `undefined`.
+ *
+ * Same columns, same mapper, same tag aggregation as the list: the detail page
+ * showing a different image from the grid is exactly the discrepancy nobody
+ * notices until the defence.
+ */
+export async function findHamsterById(exec: Executor, id: string): Promise<Hamster | undefined> {
+  const row = await exec
+    .selectFrom('hamsters')
+    .select([...COLUMNS, TAGS.as('tags')])
+    .where('id', '=', id)
+    .executeTakeFirst();
+
+  return row === undefined ? undefined : toHamster(row);
 }

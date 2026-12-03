@@ -1,7 +1,8 @@
 import type { App } from '../app.js';
-import { type HamsterFilters, listHamsters } from '../catalogue/hamsters.js';
+import { type HamsterFilters, findHamsterById, listHamsters } from '../catalogue/hamsters.js';
 import { db } from '../db.js';
-import { listHamstersRoute } from '../routes/hamsters.js';
+import { apiError } from '../errors.js';
+import { getHamsterRoute, listHamstersRoute } from '../routes/hamsters.js';
 
 /**
  * `GET /hamsters` (6.1) — the paginated catalogue.
@@ -29,5 +30,20 @@ export function mountCatalogueHandlers(app: App): void {
     // scroll stops on `items.length === 0` and would treat an error as a
     // network failure.
     return c.json({ items, page, page_size, total }, 200);
+  });
+
+  /**
+   * Mounted AFTER the list, deliberately. With the parameterised route first,
+   * a loosely constrained `{id}` can swallow `/hamsters` itself — here `id` is
+   * a UUID so it could not, but the ordering costs nothing and the next
+   * parameterised route may not be so strict.
+   */
+  app.openapi(getHamsterRoute, async (c) => {
+    // A malformed id is a 422 from the schema, never a 500 from Postgres
+    // rejecting the cast.
+    const hamster = await findHamsterById(db, c.req.valid('param').id);
+    if (hamster === undefined) throw apiError('NOT_FOUND');
+
+    return c.json(hamster, 200);
   });
 }

@@ -3,6 +3,7 @@ import { createApp } from '../src/app.js';
 import { listHamsters } from '../src/catalogue/hamsters.js';
 import { db } from '../src/db.js';
 import { HamsterListSchema, PAGE_SIZE_MAX } from '../src/schemas/catalogue.js';
+import { HamsterSchema } from '../src/schemas/hamster.js';
 
 /**
  * `GET /hamsters` against the real seeded catalogue (6.1).
@@ -229,5 +230,59 @@ describe('listHamsters, directly', () => {
       .where('rarity', '=', 'ultra-rare')
       .executeTakeFirstOrThrow();
     expect(total).toBe(Number(counted.n));
+  });
+});
+
+describe('GET /hamsters/{id}', () => {
+  const one = (id: string) =>
+    app.request(`/hamsters/${id}`, { headers: { authorization: `Bearer ${token}` } });
+
+  it('returns the very same object as the list does', async () => {
+    // The pitfall this closes: `image_url` built differently in the two
+    // endpoints means the detail page shows a different image from the grid,
+    // and nobody notices until the defence. Strict JSON equality, not a
+    // field-by-field spot check.
+    const fromList = (await page('?page_size=3')).items[1]!;
+
+    const res = await one(fromList.id);
+    expect(res.status).toBe(200);
+    const detail = HamsterSchema.parse(await res.json());
+    expect(detail).toEqual(fromList);
+  });
+
+  it('404s a valid uuid that is not in the catalogue', async () => {
+    const res = await one('00000000-0000-4000-8000-000000000000');
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('422s a malformed id instead of 500ing on the cast', async () => {
+    // Without the uuid check in the schema, Postgres rejects the comparison
+    // and the player gets an INTERNAL_ERROR for a typo.
+    for (const bad of ['not-a-uuid', '42', 'null']) {
+      const res = await one(bad);
+      expect(res.status, bad).toBe(422);
+      expect(await res.json(), bad).toMatchObject({ code: 'VALIDATION_ERROR' });
+    }
+  });
+
+  it('serialises tags as [] and keeps likes nullable', async () => {
+    const id = (await page('?page_size=1')).items[0]!.id;
+    const detail = HamsterSchema.parse(await (await one(id)).json());
+    expect(detail.tags).toEqual([]);
+    expect(detail.likes).toBeNull();
+  });
+
+  it('needs a token', async () => {
+    const id = (await page('?page_size=1')).items[0]!.id;
+    expect((await app.request(`/hamsters/${id}`)).status).toBe(401);
+  });
+
+  it('documents both the 200 and the 404', async () => {
+    const spec = (await (await app.request('/openapi.json')).json()) as {
+      paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
+    };
+    const op = spec.paths['/hamsters/{id}']!.get!;
+    expect(Object.keys(op.responses).sort()).toEqual(['200', '401', '404', '422']);
   });
 });

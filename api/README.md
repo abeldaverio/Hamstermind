@@ -385,6 +385,48 @@ had been written optimistically:
   hardcoded `[]`, so the decision stays reversible, and `?tag=` remains a valid
   parameter that simply matches nothing.
 
+### The inventory, and the two meanings of "total"
+
+`GET /me/collection` lists the cards the player owns, with `amount` and
+`first_obtained_at`. The user id comes from the **verified token and from
+nowhere else** — a `?user_id=` parameter here would hand every player's
+collection to anyone who can guess a UUID.
+
+```
+total_owned   COUNT of distinct cards owned   — never SUM(amount)
+total_cards   COUNT(*) FROM hamsters          — read from the table, not 280 in the source
+```
+
+`SUM(amount)` is the trap: the two diverge from the very first duplicate, and
+swapping them makes the app display *"612 / 280"*.
+
+**`total_owned` does not follow the filters, and `GET /hamsters`'s `total`
+does.** That looks inconsistent and is deliberate:
+
+| field | follows the filter? | because |
+|---|---|---|
+| `GET /hamsters` → `total` | **yes** | it drives the pagination; an unfiltered count makes the infinite scroll ask for pages that do not exist |
+| `GET /me/collection` → `total_owned` | **no** | it is half of a progress pair, *"4 of 280"*, next to an unfiltered `total_cards`; the filtered count is `items.length` |
+
+The collection is **not paginated**: it is bounded by the catalogue, 280 rows at
+worst, unlike the open-ended `/hamsters`. The client still reads `total_owned`
+rather than counting `items`, so adding pagination later costs it nothing.
+
+`sort=rarity` orders **ascending**, and that is not a typo. The PostgreSQL enum
+is declared `('legendary','ultra-rare','rare','common')` and an enum sorts by
+declaration order, so `ASC` puts the legendary first; `DESC` would open the
+screen on the commons. Verified against the live database. `sort=obtained` is
+newest first — after a draw, the player wants to see what they just got — and
+every sort ends on `hamsters.id`, because card names are not unique and ties
+would otherwise drift between two identical requests.
+
+`GET /hamsters/{id}` reuses the same mapper and the same tag aggregation as the
+list, and a test asserts strict JSON equality between the two. Building
+`image_url` differently in the two endpoints means the detail page shows a
+different image from the grid — the kind of discrepancy you only notice at the
+defence. A malformed id is a `422` from the schema, never a `500` from Postgres
+refusing the cast.
+
 ### Opening a booster — one transaction, one lock
 
 `POST /me/packs/open` is the most critical endpoint of the backend, and all of
@@ -543,7 +585,9 @@ the contract), and the handlers land one ticket at a time:
 | `DELETE /me` | **implemented** (4.9), hits Postgres |
 | `POST /me/packs/open` | **implemented** (5.3), hits Postgres |
 | `GET /hamsters` | **implemented** (6.1), hits Postgres |
-| the other 5 | declared only — they answer `404 NOT_FOUND` |
+| `GET /hamsters/{id}` | **implemented** (6.2), hits Postgres |
+| `GET /me/collection` | **implemented** (6.3), hits Postgres |
+| the other 3 | declared only — they answer `404 NOT_FOUND` |
 
 EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
 `"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
@@ -715,7 +759,8 @@ api/
       auth.ts           register + login                     (4.1, 4.2)
       me.ts             GET/PATCH/DELETE /me + completion    (4.3, 4.9)
       packs.ts          POST /me/packs/open                  (5.3)
-      hamsters.ts       GET /hamsters                        (6.1)
+      hamsters.ts       GET /hamsters, GET /hamsters/{id}     (6.1, 6.2)
+      collection.ts     GET /me/collection                   (6.3)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
     packs/
       accrual.ts        accrue: credits + the new anchor     (5.2)
@@ -723,7 +768,8 @@ api/
       cards.ts          rarity -> a real card, takes a trx   (5.1)
       open-pack.ts      THE transaction + the row lock       (5.3)
     catalogue/
-      hamsters.ts       row -> Hamster, list + filters       (5.3, 6.1)
+      hamsters.ts       row -> Hamster, list + filters       (5.3, 6.1, 6.2)
+      collection.ts     the inventory query + its totals     (6.3)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)
