@@ -385,6 +385,38 @@ had been written optimistically:
   hardcoded `[]`, so the decision stays reversible, and `?tag=` remains a valid
   parameter that simply matches nothing.
 
+### Completion
+
+`getCompletion` (`src/catalogue/completion.ts`) is the single implementation,
+shared by `GET /me` and — when 7.3 lands — `GET /users/{pseudo}`, which keeps
+only `percent` from it. Two copies would eventually disagree, and the player
+would read one percentage on their profile and another on their public page.
+
+**One query**, a `LEFT JOIN` grouped by rarity, with the user id inside the join
+condition rather than in a `WHERE` — a `WHERE` would drop every card the player
+does *not* own, and with it the totals the query exists to compute. A test
+counts the statements through a logged Kysely, so "one query" is asserted rather
+than claimed.
+
+Four things that are each a visible bug if done the obvious way:
+
+| rule | what the obvious version does |
+|---|---|
+| `COUNT(DISTINCT collection.hamster_id)` | `SUM(amount)` yields *"138 % completion"* for a player with duplicates |
+| the totals are read from the table | hard-coding 145/86/39/10 gives a wrong percentage from the first card deletion |
+| the four keys always present, zeroed | a `GROUP BY` over owned cards alone returns `{}` for a new account, and C's non-nullable Kotlin fields fail |
+| `Math.round(x * 10) / 10` | `toFixed(1)` returns a **string** and breaks the schema's `number` |
+
+`total` counts only cards that **have** a rarity. A rarity-less card cannot be
+drawn by the weighted engine, so counting it would put part of the catalogue
+permanently out of reach and make 100 % unattainable — and it keeps the
+invariant the contract promises, that the four tier totals add up to `total`.
+Today all 280 cards have one.
+
+Today's figures: `total` **280**, tiers **145 / 86 / 39 / 10**. The ticket text
+says 288 and 145/86/43/14; 288 is the number of Instagram posts, 8 of which were
+rejected by hand.
+
 ### The inventory, and the two meanings of "total"
 
 `GET /me/collection` lists the cards the player owns, with `amount` and
@@ -770,6 +802,7 @@ api/
     catalogue/
       hamsters.ts       row -> Hamster, list + filters       (5.3, 6.1, 6.2)
       collection.ts     the inventory query + its totals     (6.3)
+      completion.ts     getCompletion, one query, shared     (6.4)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

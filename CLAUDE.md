@@ -204,6 +204,11 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   opposite choice from `GET /hamsters`'s `total`, for the opposite reason. `SUM(amount)` there
   is the bug that displays "612 / 280". `sort=rarity` is **ascending**, because the Postgres
   enum is declared legendary-first.
+- Completion lives once, in `getCompletion` (`api/src/catalogue/completion.ts`): one `LEFT JOIN`
+  grouped by rarity, with the user id in the **join condition** (a `WHERE` there would drop the
+  totals), `COUNT(DISTINCT hamster_id)` and never `SUM(amount)`, totals read from the table and
+  never hard-coded, the four rarity keys always present at zero, and `Math.round(x*10)/10`
+  rather than `toFixed(1)`, which returns a string.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at
