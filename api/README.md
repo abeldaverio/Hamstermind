@@ -432,6 +432,38 @@ hamster.
 The 3x3 editor must not call `DELETE` nine times to save a rearrangement:
 `PUT` is the atomic save, `DELETE` is for removing one card.
 
+### The public profile, and the leak it would be
+
+`GET /users/{pseudo}` is the **only public route with a path parameter**, and
+the reason the OpenAPI security scheme is attached route by route instead of
+globally. It answers with no `Authorization` header at all — which is also what
+makes it demonstrable from a browser during the presentation.
+
+**It starts from the `user` table, which holds `email` and `password_hash`.**
+One `select *`, one `return user`, even a partial spread, and every player's
+email becomes scrapable by anyone who knows a pseudo; an exposed argon2 hash is
+worse. Three layers, all three deliberate:
+
+1. the `SELECT` names three columns — `id`, `pseudo`, `created_at`
+2. the response is built field by field, never from the row
+3. a test asserts the **raw serialised body** contains none of `email`,
+   `password`, `password_hash`, `pack_credit`, `last_accrual_at`, nor the
+   player's uuid — on the text, not on parsed keys, so a nested field is caught
+   too
+
+The lookup **lowercases the pseudo**, so `/users/Gauthier` and
+`/users/gauthier` are the same player; without it a profile link typed with a
+capital 404s on an account that exists. The parameter is validated by the same
+`PseudoSchema` as registration, so a `404` always means "no such player" and
+never "that pseudo could never have been stored" — those are `422`s.
+
+A player with no showcase gets `slots: []`, `score: 0`, `title: null` — not a
+`404`, not a `500`. And `completion_percent` and the showcase come from
+`getCompletion` and `loadShowcase`, the same functions `GET /me` and
+`PUT /me/showcase` use, so the public page cannot disagree with the owner's own
+view. Two tests pin that down: equality with `GET /me`'s percentage, and
+object equality with what `PUT /me/showcase` returned.
+
 ### The showcase score
 
 `computeShowcaseScore` (`src/showcase/score.ts`) is a pure function and the
@@ -686,11 +718,17 @@ the contract), and the handlers land one ticket at a time:
 | `GET /me/collection` | **implemented** (6.3), hits Postgres |
 | `PUT /me/showcase` | **implemented** (7.1), hits Postgres |
 | `DELETE /me/showcase/{position}` | **implemented** (7.8), hits Postgres |
-| `GET /users/{pseudo}` | declared only — answers `404 NOT_FOUND` |
+| `GET /users/{pseudo}` | **implemented** (7.3), hits Postgres |
+
+**All 12 endpoints of the frozen contract now answer from Postgres.** `MOCK=1`
+is no longer the only way to see the API work — it stays for offline Android
+work and for the fixtures' deliberately awkward data.
 
 EPIC-4 is complete, which also closes the brief's **"Data CRUD"** requirement on
 `"user"`: Create (`register`), Read (`GET /me`), Update (`PATCH /me`), Delete
-(`DELETE /me`).
+(`DELETE /me`). `showcase_slot` carries the same four: Create and Update through
+`PUT /me/showcase`, Read through `GET /users/{pseudo}`, Delete through
+`DELETE /me/showcase/{position}`.
 
 `src/handlers/index.ts` is the list: a route named there is mounted with a real
 handler, anything else is registered in the document alone. `MOCK=1` serves all
@@ -861,6 +899,7 @@ api/
       hamsters.ts       GET /hamsters, GET /hamsters/{id}     (6.1, 6.2)
       collection.ts     GET /me/collection                   (6.3)
       showcase.ts       PUT + DELETE /me/showcase            (7.1, 7.8)
+      users.ts          GET /users/{pseudo}, public          (7.3)
     db-errors.ts        23505 -> EMAIL_TAKEN / PSEUDO_TAKEN    (4.1)
     packs/
       accrual.ts        accrue: credits + the new anchor     (5.2)
@@ -874,6 +913,7 @@ api/
     showcase/
       score.ts          weights 1/3/10/30, PURE, no DB       (7.2)
       replace.ts        the transaction + loadShowcase       (7.1, 7.8)
+      profile.ts        the public profile allow-list        (7.3)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)

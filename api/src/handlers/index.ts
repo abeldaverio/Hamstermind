@@ -4,6 +4,7 @@ import {
   deleteMeRoute,
   getCollectionRoute,
   getHamsterRoute,
+  getPublicProfileRoute,
   getMeRoute,
   listHamstersRoute,
   clearShowcaseSlotRoute,
@@ -19,6 +20,7 @@ import { mountCatalogueHandlers } from './hamsters.js';
 import { mountMeHandlers } from './me.js';
 import { mountPackHandlers } from './packs.js';
 import { mountShowcaseHandlers } from './showcase.js';
+import { mountUserHandlers } from './users.js';
 
 type Route = (typeof ALL_ROUTES)[number];
 
@@ -27,11 +29,14 @@ type Route = (typeof ALL_ROUTES)[number];
  * which ones those are.
  *
  * Issue 3.4 declared all 12 routes in the OpenAPI document with no handler, so
- * the document is complete while the API is not. EPIC-4 to EPIC-7 replace them
- * one ticket at a time, and the caller needs to know which routes are still
- * declaration-only so it can register THOSE in the document by hand —
- * `app.openapi()` already registers the ones mounted here, and registering a
- * path twice declares it twice.
+ * the document was complete while the API was not. EPIC-4 to EPIC-7 replaced
+ * them one ticket at a time, and the set below is now ALL TWELVE — the loop in
+ * `app.ts` that registers the leftovers has nothing left to register.
+ *
+ * The mechanism stays: `app.openapi()` registers the path of anything mounted
+ * here, so a route both mounted and `registerPath`'d would be declared twice.
+ * Any endpoint added after this one goes in both places, here and in
+ * `ALL_ROUTES`.
  *
  * So: add the route here when its handler lands, and the document stays
  * identical either way. The test for that is tests/openapi.test.ts, which
@@ -44,6 +49,7 @@ export function mountHandlers(app: App): ReadonlySet<Route> {
   mountCatalogueHandlers(app);
   mountCollectionHandlers(app);
   mountShowcaseHandlers(app);
+  mountUserHandlers(app);
 
   return new Set<Route>([
     registerRoute,
@@ -57,5 +63,6 @@ export function mountHandlers(app: App): ReadonlySet<Route> {
     getCollectionRoute,
     replaceShowcaseRoute,
     clearShowcaseSlotRoute,
+    getPublicProfileRoute,
   ]);
 }

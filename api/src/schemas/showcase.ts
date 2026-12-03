@@ -75,6 +75,7 @@ export const ShowcasePositionParamSchema = z.object({
   position: z.coerce.number().int().min(1).max(9),
 });
 
+/** The 200 body of `GET /users/{pseudo}`: an allow-list, never a stripped row. */
 export const PublicProfileSchema = z
   .object({
     pseudo: z.string(),
@@ -90,3 +91,5 @@ export const PublicProfileSchema = z
       showcase: SHOWCASE_EXAMPLE,
     },
   });
+
+export type PublicProfile = z.infer<typeof PublicProfileSchema>;
