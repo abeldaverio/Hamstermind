@@ -209,6 +209,10 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   totals), `COUNT(DISTINCT hamster_id)` and never `SUM(amount)`, totals read from the table and
   never hard-coded, the four rarity keys always present at zero, and `Math.round(x*10)/10`
   rather than `toFixed(1)`, which returns a string.
+- The showcase weights `1/3/10/30` live **only** in `api/src/showcase/score.ts`, and
+  `computeShowcaseScore` is pure (no DB). `ultra-rare` carries a hyphen everywhere; a
+  camelCase key makes the lookup `undefined` and ships a `NaN` score, so an unknown rarity
+  throws instead. Max 270, and the score covers the filled slots only.
 - Pseudos and emails are stored **lowercase** and a pseudo is `3–24` of `[a-zA-Z0-9_-]`, because
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at

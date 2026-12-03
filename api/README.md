@@ -385,6 +385,24 @@ had been written optimistically:
   hardcoded `[]`, so the decision stays reversible, and `?tag=` remains a valid
   parameter that simply matches nothing.
 
+### The showcase score
+
+`computeShowcaseScore` (`src/showcase/score.ts`) is a pure function and the
+**only** place the weights `common 1 / rare 3 / ultra-rare 10 / legendary 30`
+appear in `src/` — a test walks the tree to assert that. It will be consumed by
+`PUT /me/showcase` (7.1) and `GET /users/{pseudo}` (7.3) and displayed on both
+the profile and the public page, so a second copy in a SQL expression would end
+up showing two different scores for the same showcase.
+
+Maximum **270**: nine legendaries. The score is summed over the slots that are
+*actually filled*, not over nine values some of which would be `null` — an
+empty slot does not score 0 by a typing accident, it simply is not in the sum.
+
+`ultra-rare` carries a **hyphen**, as in the PostgreSQL enum and in the
+contract. An `ultraRare` key would make the lookup return `undefined` and put a
+`NaN` in the response, which serialises as `null` and crashes a non-nullable
+Kotlin field far from the mistake — so an unknown rarity throws instead.
+
 ### Completion
 
 `getCompletion` (`src/catalogue/completion.ts`) is the single implementation,
@@ -803,6 +821,8 @@ api/
       hamsters.ts       row -> Hamster, list + filters       (5.3, 6.1, 6.2)
       collection.ts     the inventory query + its totals     (6.3)
       completion.ts     getCompletion, one query, shared     (6.4)
+    showcase/
+      score.ts          weights 1/3/10/30, PURE, no DB       (7.2)
     mock/               fixtures + mock handlers             (3.5)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)
