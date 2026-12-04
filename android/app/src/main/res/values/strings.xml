@@ -60,6 +60,13 @@
     <string name="inventory_filtered_empty">No card matches this filter</string>
     <string name="inventory_reset_filters">Reset filters</string>
 
+    <!-- Duplicates and completion (#50) -->
+    <string name="inventory_completion">%1$d / %2$d \u2014 %3$s%%</string>
+    <string name="inventory_distinct_and_copies" tools:ignore="PluralsCandidate">%1$d different cards \u00b7 %2$d cards in total</string>
+    <string name="inventory_rarity_progress">%1$d / %2$d</string>
+    <string name="inventory_copies">\u00d7%1$d</string>
+    <string name="inventory_not_owned">Not owned</string>
+
     <!-- Card detail (#49) -->
     <string name="detail_artist">Art by %1$s</string>
     <string name="detail_likes">%1$s likes</string>

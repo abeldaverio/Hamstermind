@@ -67,6 +67,7 @@ class InventoryPaginationTest {
                     ),
                 )
             },
+            loadMe = { ApiResult.Success(fakeMe()) },
         )
         compose.setContent {
             val state by model.state.collectAsState()

@@ -1,6 +1,7 @@
 package kr.ac.cau.hamstermind.inventory
 
 import kr.ac.cau.hamstermind.net.dto.CollectionItemDto
+import kr.ac.cau.hamstermind.net.dto.CompletionDto
 import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
@@ -113,9 +114,32 @@ data class InventoryFilters(
     val isDefault: Boolean get() = rarity == null && sort == CollectionSort.NAME
 }
 
+/**
+ * The figures above the tabs (#50). Filter-independent on purpose: a player
+ * looking at their legendary cards is still 47/280 overall, and the catalogue
+ * still has to know which of ALL their cards they own.
+ *
+ * [completion] comes from `GET /me`, where the database computed it, and is
+ * never recomputed here — counting the loaded items would count one page.
+ *
+ * [totalCopies] cannot come from the same place: `total_owned` is distinct
+ * cards, and the contract has no unfiltered copy count. It is summed from an
+ * **unfiltered** `GET /me/collection`, which is also where [ownedIds] comes
+ * from. Summing the filtered read instead would show "31 cards in total"
+ * while the player holds 50.
+ */
+data class Progress(
+    val completion: CompletionDto? = null,
+    /** Every card the player owns, whatever the filter. Drives the catalogue's silhouettes. */
+    val ownedIds: Set<String> = emptySet(),
+    /** Copies in hand, duplicates included. Always >= completion.owned. */
+    val totalCopies: Int = 0,
+)
+
 data class InventoryUiState(
     val tab: InventoryTab = InventoryTab.COLLECTION,
     val filters: InventoryFilters = InventoryFilters(),
+    val progress: Progress = Progress(),
     /**
      * Bumped on every filter change, and never otherwise.
      *

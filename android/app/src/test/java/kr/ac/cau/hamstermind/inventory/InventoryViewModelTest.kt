@@ -87,6 +87,7 @@ class InventoryViewModelTest {
         savedState = savedState,
         loadCollection = collection,
         loadCataloguePage = catalogue,
+            loadMe = { ApiResult.Success(fakeMe()) },
     )
 
     // ── first load ──────────────────────────────────────────────────────────
@@ -172,6 +173,7 @@ class InventoryViewModelTest {
                 if (page == 2) gate.await()
                 catalogueOf(200)(page, size, null)
             },
+            loadMe = { ApiResult.Success(fakeMe()) },
         )
 
         model.onStart()
@@ -206,6 +208,7 @@ class InventoryViewModelTest {
                     HamsterListDto(items = (0 until size).map { card(it) }, page = page, pageSize = size, total = 200),
                 )
             },
+            loadMe = { ApiResult.Success(fakeMe()) },
         )
 
         model.onStart()
@@ -328,6 +331,7 @@ class InventoryViewModelTest {
             savedState = SavedStateHandle(),
             loadCollection = { _, _ -> collectionCalls++; collectionOf(1) },
             loadCataloguePage = { page, size, _ -> catalogueCalls++; catalogueOf(120)(page, size, null) },
+            loadMe = { ApiResult.Success(fakeMe()) },
         )
 
         model.onStart()
@@ -350,6 +354,7 @@ class InventoryViewModelTest {
             savedState = SavedStateHandle(),
             loadCollection = emptyCollection,
             loadCataloguePage = { page, size, _ -> catalogueCalls++; catalogueOf(120)(page, size, null) },
+            loadMe = { ApiResult.Success(fakeMe()) },
         )
 
         model.onStart()

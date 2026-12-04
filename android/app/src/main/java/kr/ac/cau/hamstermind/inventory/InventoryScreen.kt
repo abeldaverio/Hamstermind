@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -34,8 +35,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -78,7 +83,22 @@ object InventoryTags {
     const val LOADING_MORE = "inventory_loading_more"
     const val RETRY = "inventory_retry"
     const val GO_TO_BOOSTER = "inventory_go_to_booster"
+
+    /** The "xN" pill. Per card, so a test can name the cell it means. */
+    fun count(hamsterId: String) = "inventory_count_$hamsterId"
+
+    /** The "Not owned" pill on a catalogue cell. */
+    fun notOwned(hamsterId: String) = "inventory_not_owned_$hamsterId"
 }
+
+/**
+ * How far a card the player does not own is faded on the Catalogue tab.
+ *
+ * Low enough that owned and missing cards are told apart at a glance on one
+ * screenful, high enough that the artwork is still readable — the catalogue
+ * is also how a player decides they want a card.
+ */
+private const val NOT_OWNED_ALPHA = 0.38f
 
 @Composable
 fun InventoryRoute(
@@ -144,6 +164,9 @@ fun InventoryScreen(
             Text(stringResource(R.string.inventory_title), style = MaterialTheme.typography.headlineSmall)
         }
 
+        // Above the tabs: it describes the whole collection, not either pane.
+        CompletionHeader(state.progress, Modifier.padding(top = 8.dp, bottom = 12.dp))
+
         TabRow(selectedTabIndex = state.tab.ordinal) {
             Tab(
                 selected = state.tab == InventoryTab.COLLECTION,
@@ -189,6 +212,7 @@ fun InventoryScreen(
             InventoryTab.CATALOGUE -> CataloguePaneContent(
                 pane = state.catalogue,
                 gridState = catalogueGrid,
+                ownedIds = state.progress.ownedIds,
                 filtered = state.filters.rarity != null,
                 onLoadMore = onLoadMore,
                 onRetry = onRetry,
@@ -222,10 +246,11 @@ private fun CollectionPaneContent(
         pane.isEmpty -> EmptyCollection(onGoToBooster)
         else -> CardGrid(gridState) {
             items(pane.items, key = { it.hamster.id }) { item ->
-                HamsterCard(
+                InventoryCell(
                     hamster = item.hamster,
-                    compact = true,
-                    modifier = Modifier.clickable { onOpenCard(item.hamster.id) },
+                    amount = item.amount,
+                    owned = true,
+                    onOpenCard = onOpenCard,
                 )
             }
             // A failed refresh, with the collection still on screen above it.
@@ -238,6 +263,7 @@ private fun CollectionPaneContent(
 private fun CataloguePaneContent(
     pane: CataloguePane,
     gridState: LazyGridState,
+    ownedIds: Set<String>,
     filtered: Boolean,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
@@ -258,10 +284,11 @@ private fun CataloguePaneContent(
         pane.isEmpty -> CentredMessage(stringResource(R.string.inventory_catalogue_empty), InventoryTags.EMPTY)
         else -> CardGrid(gridState) {
             items(pane.items, key = { it.id }) { hamster ->
-                HamsterCard(
+                InventoryCell(
                     hamster = hamster,
-                    compact = true,
-                    modifier = Modifier.clickable { onOpenCard(hamster.id) },
+                    amount = null,
+                    owned = hamster.id in ownedIds,
+                    onOpenCard = onOpenCard,
                 )
             }
             when {
@@ -275,6 +302,84 @@ private fun CataloguePaneContent(
                 pane.error != null -> footerError(pane.error, onRetry)
             }
         }
+    }
+}
+
+/**
+ * One cell of either grid.
+ *
+ * The "xN" pill and the "Not owned" treatment are drawn **over** the card
+ * rather than inside it, so `HamsterCard` — which belongs to the booster
+ * reveal and is shared with B's screens — needs no new parameter for either.
+ * Its own `badge` is the reveal's NEW/DUPLICATE and means something else.
+ *
+ * The count is shown only from two copies up: "x1" on every cell of a full
+ * grid is noise that hides the handful of cells that do carry news.
+ */
+@Composable
+private fun InventoryCell(
+    hamster: HamsterDto,
+    amount: Int?,
+    owned: Boolean,
+    onOpenCard: (String) -> Unit,
+) {
+    Box {
+        HamsterCard(
+            hamster = hamster,
+            compact = true,
+            modifier = Modifier
+                .alpha(if (owned) 1f else NOT_OWNED_ALPHA)
+                .clickable { onOpenCard(hamster.id) },
+        )
+
+        if (amount != null && amount > 1) {
+            CellPill(
+                text = stringResource(R.string.inventory_copies, amount),
+                container = MaterialTheme.colorScheme.secondaryContainer,
+                content = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .testTag(InventoryTags.count(hamster.id)),
+            )
+        }
+
+        if (!owned) {
+            // Said in words as well as in fading: a dimmed cell alone is
+            // ambiguous, and the fading is not visible to everyone.
+            CellPill(
+                text = stringResource(R.string.inventory_not_owned),
+                container = MaterialTheme.colorScheme.surfaceVariant,
+                content = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Top-left, not bottom: the bottom of a cell is the card's
+                // name and rarity, and a pill there sits on top of them.
+                // The count badge is top-right, and the two never co-occur
+                // anyway — the catalogue carries no amounts.
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .testTag(InventoryTags.notOwned(hamster.id)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CellPill(text: String, container: Color, content: Color, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = container,
+        contentColor = content,
+        // The pill is one thing to a reader and must be one node to a test:
+        // without merging, the tag sits on the Surface and the text on a
+        // child, and neither node has both.
+        modifier = modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 

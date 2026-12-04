@@ -91,6 +91,7 @@ class InventoryFiltersTest {
         savedState = savedState,
         loadCollection = ::collection,
         loadCataloguePage = ::catalogue,
+            loadMe = { ApiResult.Success(fakeMe()) },
     )
 
     // ── the filter goes to the server ───────────────────────────────────────
@@ -184,6 +185,7 @@ class InventoryFiltersTest {
                 if (rarity == Rarity.COMMON) slow.await()
                 catalogue(page, size, rarity)
             },
+            loadMe = { ApiResult.Success(fakeMe()) },
         )
         model.selectTab(InventoryTab.CATALOGUE)
         model.onStart()

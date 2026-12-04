@@ -19,6 +19,7 @@ import kr.ac.cau.hamstermind.net.dto.CollectionDto
 import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.HamsterListDto
+import kr.ac.cau.hamstermind.net.dto.MeDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
 
 /**
@@ -50,6 +51,7 @@ class InventoryViewModel(
     private val savedState: SavedStateHandle,
     private val loadCollection: suspend (rarity: Rarity?, sort: CollectionSort) -> ApiResult<CollectionDto>,
     private val loadCataloguePage: suspend (page: Int, pageSize: Int, rarity: Rarity?) -> ApiResult<HamsterListDto>,
+    private val loadMe: suspend () -> ApiResult<MeDto>,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -59,11 +61,30 @@ class InventoryViewModel(
 
     private var collectionJob: Job? = null
     private var catalogueJob: Job? = null
+    private var completionJob: Job? = null
 
     /** The screen became visible. See the note above on what gets re-read. */
     fun onStart() {
+        // Completion moves when a booster is opened, which is exactly what
+        // the player just came back from. `GET /me` is the only source: the
+        // database counted it, and counting the loaded items would count a
+        // page.
+        refreshCompletion()
         refreshCollection()
         if (_state.value.catalogue.pagesLoaded == 0) loadFirstCataloguePage()
+    }
+
+    private fun refreshCompletion() {
+        if (completionJob?.isActive == true) return
+        completionJob = viewModelScope.launch {
+            val result = loadMe()
+            if (result is ApiResult.Success) {
+                _state.update { it.copy(progress = it.progress.copy(completion = result.data.completion)) }
+            }
+            // A failed `GET /me` leaves the previous figures standing rather
+            // than blanking the header: the grids below are the screen, and
+            // they have their own error handling.
+        }
     }
 
     fun selectTab(tab: InventoryTab) {
@@ -169,7 +190,34 @@ class InventoryViewModel(
         val filters = _state.value.filters
         collectionJob = viewModelScope.launch {
             _state.update { it.copy(collection = it.collection.copy(loading = true, error = null)) }
-            val result = loadCollection(filters.rarity, filters.sort)
+
+            // The collection is always read unfiltered first. The owned-id
+            // set the catalogue needs, and the copy count in the header, must
+            // not be narrowed by a chip: `total_owned` stays unfiltered
+            // server-side but the amounts do not, so a filtered read would
+            // claim "31 cards in total" for a player holding 50.
+            //
+            // When no rarity is selected this same answer IS the pane,
+            // already in the order asked for, so the ordinary case still
+            // costs one request.
+            val everything = loadCollection(null, filters.sort)
+            if (_state.value.filterGeneration != generation) return@launch
+            if (everything is ApiResult.Success) {
+                _state.update {
+                    it.copy(
+                        progress = it.progress.copy(
+                            ownedIds = everything.data.items.mapTo(HashSet()) { item -> item.hamster.id },
+                            totalCopies = everything.data.items.sumOf { item -> item.amount },
+                        ),
+                    )
+                }
+            }
+
+            val result = if (filters.rarity == null) {
+                everything
+            } else {
+                loadCollection(filters.rarity, filters.sort)
+            }
             if (_state.value.filterGeneration != generation) return@launch
             when (result) {
                 is ApiResult.Success -> _state.update {
@@ -267,6 +315,7 @@ class InventoryViewModel(
                     loadCataloguePage = { page, pageSize, rarity ->
                         api.listHamsters(rarity = rarity, page = page, pageSize = pageSize)
                     },
+                    loadMe = { api.getMe() },
                 )
             }
         }
