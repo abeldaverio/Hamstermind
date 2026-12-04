@@ -51,6 +51,18 @@
          rather than a blank screen. -->
     <string name="inventory_catalogue_empty">The catalogue is empty.</string>
 
+    <!-- Card detail (#49) -->
+    <string name="detail_artist">Art by %1$s</string>
+    <string name="detail_likes">%1$s likes</string>
+    <string name="detail_not_owned">Not owned</string>
+    <!-- Not a plural: the multiplication sign already carries the count, and
+         the wording does not change between one copy and seven. -->
+    <string name="detail_owned_copies" tools:ignore="PluralsCandidate">Owned \u00d7%1$d</string>
+    <string name="detail_owned_since" tools:ignore="PluralsCandidate">Owned \u00d7%1$d \u00b7 first obtained %2$s</string>
+    <string name="detail_view_original">View the original post</string>
+    <string name="detail_no_browser">No app on this device can open links.</string>
+    <string name="detail_not_found">This card does not exist.</string>
+
     <!-- Shared by Register and Login -->
     <string name="field_email">Email</string>
     <string name="field_password">Password</string>

@@ -30,3 +30,11 @@ data object SettingsRoute
  */
 @Serializable
 data object InventoryRoute
+
+/**
+ * One card's page (#49). The id is the only argument: the screen re-reads the
+ * card and the collection itself, so it behaves the same whether it was opened
+ * from the collection grid, the catalogue, a pack reveal or a deep link.
+ */
+@Serializable
+data class HamsterDetailRoute(val hamsterId: String)

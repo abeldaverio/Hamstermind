@@ -1,5 +1,6 @@
 package kr.ac.cau.hamstermind.inventory
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,6 +80,7 @@ object InventoryTags {
 fun InventoryRoute(
     onBack: () -> Unit,
     onGoToBooster: () -> Unit,
+    onOpenCard: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: InventoryViewModel = viewModel(factory = InventoryViewModel.Factory),
 ) {
@@ -98,6 +100,7 @@ fun InventoryRoute(
         onRetry = viewModel::retry,
         onBack = onBack,
         onGoToBooster = onGoToBooster,
+        onOpenCard = onOpenCard,
         modifier = modifier,
     )
 }
@@ -110,6 +113,7 @@ fun InventoryScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onGoToBooster: () -> Unit,
+    onOpenCard: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Hoisted out of the `when` below, one per tab, so each grid keeps its own
@@ -148,12 +152,14 @@ fun InventoryScreen(
                 gridState = collectionGrid,
                 onRetry = onRetry,
                 onGoToBooster = onGoToBooster,
+                onOpenCard = onOpenCard,
             )
             InventoryTab.CATALOGUE -> CataloguePaneContent(
                 pane = state.catalogue,
                 gridState = catalogueGrid,
                 onLoadMore = onLoadMore,
                 onRetry = onRetry,
+                onOpenCard = onOpenCard,
             )
         }
     }
@@ -165,6 +171,7 @@ private fun CollectionPaneContent(
     gridState: LazyGridState,
     onRetry: () -> Unit,
     onGoToBooster: () -> Unit,
+    onOpenCard: (String) -> Unit,
 ) {
     when {
         // The error is checked before the items, but only when there is
@@ -175,7 +182,11 @@ private fun CollectionPaneContent(
         pane.isEmpty -> EmptyCollection(onGoToBooster)
         else -> CardGrid(gridState) {
             items(pane.items, key = { it.hamster.id }) { item ->
-                HamsterCard(hamster = item.hamster, compact = true)
+                HamsterCard(
+                    hamster = item.hamster,
+                    compact = true,
+                    modifier = Modifier.clickable { onOpenCard(item.hamster.id) },
+                )
             }
             // A failed refresh, with the collection still on screen above it.
             pane.error?.let { footerError(it, onRetry) }
@@ -189,6 +200,7 @@ private fun CataloguePaneContent(
     gridState: LazyGridState,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
+    onOpenCard: (String) -> Unit,
 ) {
     LoadMoreWhenNearEnd(
         gridState = gridState,
@@ -203,7 +215,11 @@ private fun CataloguePaneContent(
         pane.isEmpty -> CentredMessage(stringResource(R.string.inventory_catalogue_empty), InventoryTags.EMPTY)
         else -> CardGrid(gridState) {
             items(pane.items, key = { it.id }) { hamster ->
-                HamsterCard(hamster = hamster, compact = true)
+                HamsterCard(
+                    hamster = hamster,
+                    compact = true,
+                    modifier = Modifier.clickable { onOpenCard(hamster.id) },
+                )
             }
             when {
                 pane.loadingMore -> fullWidthItem("loading_more") {
@@ -383,6 +399,7 @@ private fun InventoryCataloguePreview() {
             onRetry = {},
             onBack = {},
             onGoToBooster = {},
+            onOpenCard = {},
         )
     }
 }
@@ -398,6 +415,7 @@ private fun InventoryEmptyCollectionPreview() {
             onRetry = {},
             onBack = {},
             onGoToBooster = {},
+            onOpenCard = {},
         )
     }
 }

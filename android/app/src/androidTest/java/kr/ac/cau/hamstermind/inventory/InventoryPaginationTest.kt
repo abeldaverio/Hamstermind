@@ -76,6 +76,7 @@ class InventoryPaginationTest {
                     onRetry = model::retry,
                     onBack = {},
                     onGoToBooster = {},
+                    onOpenCard = {},
                 )
             }
         }

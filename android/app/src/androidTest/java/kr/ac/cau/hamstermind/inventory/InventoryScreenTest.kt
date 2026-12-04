@@ -27,6 +27,7 @@ class InventoryScreenTest {
     private var selectedTab: InventoryTab? = null
     private var retries = 0
     private var boosterTaps = 0
+    private var openedCardId: String? = null
 
     private fun card(id: Int, url: String = "") = HamsterDto(
         id = "card-$id",
@@ -49,6 +50,7 @@ class InventoryScreenTest {
                 onRetry = { retries++ },
                 onBack = {},
                 onGoToBooster = { boosterTaps++ },
+                onOpenCard = { openedCardId = it },
             )
         }
     }
@@ -77,6 +79,20 @@ class InventoryScreenTest {
 
         compose.onNodeWithTag(InventoryTags.GRID).assertIsDisplayed()
         compose.onNodeWithText("Hamster 1").assertIsDisplayed()
+    }
+
+    /** The grid cell is the way into the card page (#49). */
+    @Test
+    fun tappingACellOpensThatCard() {
+        show(
+            InventoryUiState(
+                tab = InventoryTab.CATALOGUE,
+                catalogue = CataloguePane(items = listOf(card(1), card(2)), pagesLoaded = 1, total = 2, exhausted = true),
+            ),
+        )
+
+        compose.onNodeWithText("Hamster 2").performClick()
+        assertEquals("card-2", openedCardId)
     }
 
     @Test
