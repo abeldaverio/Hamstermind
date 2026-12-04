@@ -28,6 +28,7 @@ import kr.ac.cau.hamstermind.booster.BoosterRoute
 import androidx.navigation.toRoute
 import kr.ac.cau.hamstermind.inventory.HamsterDetailRoute as HamsterDetailScreenRoute
 import kr.ac.cau.hamstermind.inventory.InventoryRoute as InventoryScreenRoute
+import kr.ac.cau.hamstermind.profile.ShowcaseEditorRoute as ShowcaseEditorScreenRoute
 import kr.ac.cau.hamstermind.settings.SettingsRoute as SettingsScreenRoute
 
 /**
@@ -93,6 +94,7 @@ fun HamstermindNavHost(
                 onLogout = onLogout,
                 onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                 onOpenInventory = { nav.navigate(InventoryRoute) { launchSingleTop = true } },
+                onOpenShowcase = { nav.navigate(ShowcaseEditorRoute) { launchSingleTop = true } },
             )
         }
         composable<InventoryRoute> {
@@ -107,6 +109,14 @@ fun HamstermindNavHost(
                 onOpenCard = { id -> nav.navigate(HamsterDetailRoute(id)) { launchSingleTop = true } },
             )
         }
+        composable<ShowcaseEditorRoute> {
+            ShowcaseEditorScreenRoute(
+                onBack = {
+                    if (nav.currentDestination?.hasRoute<ShowcaseEditorRoute>() == true) nav.popBackStack()
+                },
+            )
+        }
+
         composable<HamsterDetailRoute> { entry ->
             HamsterDetailScreenRoute(
                 hamsterId = entry.toRoute<HamsterDetailRoute>().hamsterId,

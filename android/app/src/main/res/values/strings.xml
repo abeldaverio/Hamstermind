@@ -41,6 +41,7 @@
     <!-- Inventory (#47) -->
     <string name="inventory_title">Inventory</string>
     <string name="action_inventory">Inventory</string>
+    <string name="action_showcase">My showcase</string>
     <string name="inventory_tab_collection">My collection</string>
     <string name="inventory_tab_catalogue">Catalogue</string>
     <string name="inventory_empty_title">No cards yet</string>
@@ -66,6 +67,31 @@
     <string name="inventory_rarity_progress">%1$d / %2$d</string>
     <string name="inventory_copies">\u00d7%1$d</string>
     <string name="inventory_not_owned">Not owned</string>
+
+    <!-- Showcase editor (#56) -->
+    <string name="showcase_title_screen">My showcase</string>
+    <string name="showcase_title_label">Title</string>
+    <string name="showcase_title_counter">%1$d / %2$d</string>
+    <string name="showcase_score" tools:ignore="PluralsCandidate">Score %1$d / %2$d \u00b7 %3$d of %4$d slots filled</string>
+    <string name="showcase_empty_slot">+</string>
+    <string name="showcase_remove">\u00d7</string>
+    <string name="showcase_save">Save</string>
+    <string name="showcase_saved">Saved. The server scored it %1$d.</string>
+    <string name="showcase_error_offline">Could not reach the server. Your showcase is still here \u2014 try again.</string>
+    <string name="showcase_error_not_owned">One of these cards is not in your collection any more.</string>
+    <string name="showcase_error_duplicate">Two cards ended up on the same position.</string>
+    <string name="showcase_leave_title">Leave without saving?</string>
+    <string name="showcase_leave_body">Your changes to the showcase have not been sent.</string>
+    <string name="showcase_leave_confirm">Leave</string>
+    <string name="showcase_leave_cancel">Keep editing</string>
+
+    <!-- Card picker (#56) -->
+    <string name="picker_title">Pick a card for slot %1$d</string>
+    <string name="picker_search">Search by name</string>
+    <string name="picker_count" tools:ignore="PluralsCandidate">%1$d cards</string>
+    <string name="picker_placed">On slot %1$d</string>
+    <string name="picker_no_match">No card of yours matches this search</string>
+    <string name="picker_nothing_owned">You do not own any card yet</string>
 
     <!-- Card detail (#49) -->
     <string name="detail_artist">Art by %1$s</string>

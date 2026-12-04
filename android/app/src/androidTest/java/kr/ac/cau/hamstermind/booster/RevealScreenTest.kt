@@ -66,7 +66,7 @@ class RevealScreenTest {
     @Before
     fun openAPack() {
         compose.mainClock.autoAdvance = false
-        compose.setContent { HamstermindTheme { BoosterRoute(onLogout = {}, onOpenSettings = {}, onOpenInventory = {}, viewModel = viewModel) } }
+        compose.setContent { HamstermindTheme { BoosterRoute(onLogout = {}, onOpenSettings = {}, onOpenInventory = {}, onOpenShowcase = {}, viewModel = viewModel) } }
         compose.mainClock.advanceTimeBy(100)
         compose.waitForIdle()
         viewModel.openPack()
