@@ -2,6 +2,7 @@ package kr.ac.cau.hamstermind.inventory
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -52,8 +53,9 @@ class InventoryPaginationTest {
 
     private fun start(): InventoryViewModel {
         val model = InventoryViewModel(
-            loadCollection = { ApiResult.Success(CollectionDto(emptyList(), 0, totalCards)) },
-            loadCataloguePage = { page, size ->
+            savedState = SavedStateHandle(),
+            loadCollection = { _, _ -> ApiResult.Success(CollectionDto(emptyList(), 0, totalCards)) },
+            loadCataloguePage = { page, size, _ ->
                 pagesRequested++
                 val from = (page - 1) * size
                 ApiResult.Success(
@@ -72,6 +74,9 @@ class InventoryPaginationTest {
                 InventoryScreen(
                     state = state,
                     onSelectTab = model::selectTab,
+                    onSelectRarity = model::selectRarity,
+                    onSelectSort = model::selectSort,
+                    onResetFilters = model::resetFilters,
                     onLoadMore = model::loadMore,
                     onRetry = model::retry,
                     onBack = {},

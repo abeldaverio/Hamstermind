@@ -1,5 +1,6 @@
 package kr.ac.cau.hamstermind.inventory
 
+import androidx.lifecycle.SavedStateHandle
 import java.net.ConnectException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,7 @@ import kr.ac.cau.hamstermind.net.ApiErrorCode
 import kr.ac.cau.hamstermind.net.ApiResult
 import kr.ac.cau.hamstermind.net.dto.CollectionDto
 import kr.ac.cau.hamstermind.net.dto.CollectionItemDto
+import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.HamsterListDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
@@ -55,7 +57,7 @@ class InventoryViewModelTest {
     )
 
     /** A catalogue of [total] cards, served [CATALOGUE_PAGE_SIZE] at a time. */
-    private fun catalogueOf(total: Int): suspend (Int, Int) -> ApiResult<HamsterListDto> = { page, size ->
+    private fun catalogueOf(total: Int): suspend (Int, Int, Rarity?) -> ApiResult<HamsterListDto> = { page, size, _ ->
         val from = (page - 1) * size
         ApiResult.Success(
             HamsterListDto(
@@ -75,18 +77,23 @@ class InventoryViewModelTest {
         ),
     )
 
-    private val emptyCollection: suspend () -> ApiResult<CollectionDto> = { collectionOf() }
+    private val emptyCollection: suspend (Rarity?, CollectionSort) -> ApiResult<CollectionDto> = { _, _ -> collectionOf() }
 
     private fun vm(
-        collection: suspend () -> ApiResult<CollectionDto> = emptyCollection,
-        catalogue: suspend (Int, Int) -> ApiResult<HamsterListDto> = catalogueOf(0),
-    ) = InventoryViewModel(loadCollection = collection, loadCataloguePage = catalogue)
+        collection: suspend (Rarity?, CollectionSort) -> ApiResult<CollectionDto> = emptyCollection,
+        catalogue: suspend (Int, Int, Rarity?) -> ApiResult<HamsterListDto> = catalogueOf(0),
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ) = InventoryViewModel(
+        savedState = savedState,
+        loadCollection = collection,
+        loadCataloguePage = catalogue,
+    )
 
     // ── first load ──────────────────────────────────────────────────────────
 
     @Test
     fun onStart_loadsTheCollectionAndTheFirstCataloguePage() = runTest(dispatcher) {
-        val model = vm(collection = { collectionOf(1, 2, 3) }, catalogue = catalogueOf(120))
+        val model = vm(collection = { _, _ -> collectionOf(1, 2, 3) }, catalogue = catalogueOf(120))
 
         model.onStart()
         advanceUntilIdle()
@@ -119,7 +126,7 @@ class InventoryViewModelTest {
     @Test
     fun scrollingLoadsEveryPageAndThenStops() = runTest(dispatcher) {
         var requested = 0
-        val model = vm(catalogue = { page, size -> requested++; catalogueOf(120)(page, size) })
+        val model = vm(catalogue = { page, size, _ -> requested++; catalogueOf(120)(page, size, null) })
 
         model.onStart()
         advanceUntilIdle()
@@ -158,11 +165,12 @@ class InventoryViewModelTest {
         var requested = 0
         val gate = CompletableDeferred<Unit>()
         val model = InventoryViewModel(
+            savedState = SavedStateHandle(),
             loadCollection = emptyCollection,
-            loadCataloguePage = { page, size ->
+            loadCataloguePage = { page, size, _ ->
                 requested++
                 if (page == 2) gate.await()
-                catalogueOf(200)(page, size)
+                catalogueOf(200)(page, size, null)
             },
         )
 
@@ -190,8 +198,9 @@ class InventoryViewModelTest {
         // the next page forever: items.size would never reach total.
         var requested = 0
         val model = InventoryViewModel(
+            savedState = SavedStateHandle(),
             loadCollection = emptyCollection,
-            loadCataloguePage = { page, size ->
+            loadCataloguePage = { page, size, _ ->
                 requested++
                 ApiResult.Success(
                     HamsterListDto(items = (0 until size).map { card(it) }, page = page, pageSize = size, total = 200),
@@ -220,8 +229,8 @@ class InventoryViewModelTest {
     fun aFailedFirstPageShowsTheErrorAndRetryRecovers() = runTest(dispatcher) {
         var fail = true
         val model = vm(
-            catalogue = { page, size ->
-                if (fail) ApiResult.NetworkError(ConnectException("down")) else catalogueOf(60)(page, size)
+            catalogue = { page, size, _ ->
+                if (fail) ApiResult.NetworkError(ConnectException("down")) else catalogueOf(60)(page, size, null)
             },
         )
 
@@ -245,9 +254,9 @@ class InventoryViewModelTest {
     fun aFailedLaterPageKeepsThePagesAlreadyLoaded() = runTest(dispatcher) {
         var failPageTwo = true
         val model = vm(
-            catalogue = { page, size ->
+            catalogue = { page, size, _ ->
                 if (page == 2 && failPageTwo) ApiResult.NetworkError(ConnectException("down"))
-                else catalogueOf(120)(page, size)
+                else catalogueOf(120)(page, size, null)
             },
         )
 
@@ -279,7 +288,7 @@ class InventoryViewModelTest {
     @Test
     fun aServerErrorKeepsItsHttpStatus() = runTest(dispatcher) {
         val model = vm(
-            collection = { ApiResult.ApiError(ApiErrorCode.UNKNOWN, "Internal Server Error", 500) },
+            collection = { _, _ -> ApiResult.ApiError(ApiErrorCode.UNKNOWN, "Internal Server Error", 500) },
         )
 
         model.onStart()
@@ -292,7 +301,7 @@ class InventoryViewModelTest {
     fun aFailedCollectionRefreshKeepsTheCardsOnScreen() = runTest(dispatcher) {
         var fail = false
         val model = vm(
-            collection = { if (fail) ApiResult.NetworkError(ConnectException("down")) else collectionOf(1, 2, 3) },
+            collection = { _, _ -> if (fail) ApiResult.NetworkError(ConnectException("down")) else collectionOf(1, 2, 3) },
         )
 
         model.onStart()
@@ -316,8 +325,9 @@ class InventoryViewModelTest {
         var catalogueCalls = 0
         var collectionCalls = 0
         val model = InventoryViewModel(
-            loadCollection = { collectionCalls++; collectionOf(1) },
-            loadCataloguePage = { page, size -> catalogueCalls++; catalogueOf(120)(page, size) },
+            savedState = SavedStateHandle(),
+            loadCollection = { _, _ -> collectionCalls++; collectionOf(1) },
+            loadCataloguePage = { page, size, _ -> catalogueCalls++; catalogueOf(120)(page, size, null) },
         )
 
         model.onStart()
@@ -337,8 +347,9 @@ class InventoryViewModelTest {
     fun switchingToAnAlreadyLoadedTabDoesNotRefetch() = runTest(dispatcher) {
         var catalogueCalls = 0
         val model = InventoryViewModel(
+            savedState = SavedStateHandle(),
             loadCollection = emptyCollection,
-            loadCataloguePage = { page, size -> catalogueCalls++; catalogueOf(120)(page, size) },
+            loadCataloguePage = { page, size, _ -> catalogueCalls++; catalogueOf(120)(page, size, null) },
         )
 
         model.onStart()

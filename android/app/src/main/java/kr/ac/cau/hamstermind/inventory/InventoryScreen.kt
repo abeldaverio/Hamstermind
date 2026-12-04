@@ -28,6 +28,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.booster.HamsterCard
+import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
@@ -96,6 +100,9 @@ fun InventoryRoute(
     InventoryScreen(
         state = state,
         onSelectTab = viewModel::selectTab,
+        onSelectRarity = viewModel::selectRarity,
+        onSelectSort = viewModel::selectSort,
+        onResetFilters = viewModel::resetFilters,
         onLoadMore = viewModel::loadMore,
         onRetry = viewModel::retry,
         onBack = onBack,
@@ -109,6 +116,12 @@ fun InventoryRoute(
 fun InventoryScreen(
     state: InventoryUiState,
     onSelectTab: (InventoryTab) -> Unit,
+    // Required, not defaulted: a caller that forgets one would compile and
+    // ship a filter bar whose chips do nothing. It also keeps `modifier` the
+    // first optional parameter, which is the Compose convention lint checks.
+    onSelectRarity: (Rarity) -> Unit,
+    onSelectSort: (CollectionSort) -> Unit,
+    onResetFilters: () -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -146,20 +159,41 @@ fun InventoryScreen(
             )
         }
 
+        InventoryFilterBar(
+            filters = state.filters,
+            resultCount = state.resultCount,
+            // `GET /hamsters` takes no sort: see InventoryFilters' KDoc. This
+            // also satisfies the ticket's "Obtained is not offered on the
+            // Catalogue tab", since nothing is.
+            showSort = state.tab == InventoryTab.COLLECTION,
+            onSelectRarity = onSelectRarity,
+            onSelectSort = onSelectSort,
+        )
+
+        val visibleGrid = when (state.tab) {
+            InventoryTab.COLLECTION -> collectionGrid
+            InventoryTab.CATALOGUE -> catalogueGrid
+        }
+        ScrollToTopOnFilterChange(state.filterGeneration, visibleGrid)
+
         when (state.tab) {
             InventoryTab.COLLECTION -> CollectionPaneContent(
                 pane = state.collection,
                 gridState = collectionGrid,
+                filtered = state.filters.rarity != null,
                 onRetry = onRetry,
                 onGoToBooster = onGoToBooster,
                 onOpenCard = onOpenCard,
+                onResetFilters = onResetFilters,
             )
             InventoryTab.CATALOGUE -> CataloguePaneContent(
                 pane = state.catalogue,
                 gridState = catalogueGrid,
+                filtered = state.filters.rarity != null,
                 onLoadMore = onLoadMore,
                 onRetry = onRetry,
                 onOpenCard = onOpenCard,
+                onResetFilters = onResetFilters,
             )
         }
     }
@@ -169,9 +203,11 @@ fun InventoryScreen(
 private fun CollectionPaneContent(
     pane: CollectionPane,
     gridState: LazyGridState,
+    filtered: Boolean,
     onRetry: () -> Unit,
     onGoToBooster: () -> Unit,
     onOpenCard: (String) -> Unit,
+    onResetFilters: () -> Unit,
 ) {
     when {
         // The error is checked before the items, but only when there is
@@ -179,6 +215,10 @@ private fun CollectionPaneContent(
         // grid alone and reports itself in the footer instead.
         pane.items.isEmpty() && pane.error != null -> FullScreenError(pane.error, onRetry)
         pane.items.isEmpty() && pane.loading -> FullScreenLoading()
+        // Two different nothings. "You own no cards" sends the player to a
+        // booster; "this filter matched nothing" must not, because the cards
+        // are there and a booster would not help.
+        pane.isEmpty && filtered -> FilteredEmpty(onResetFilters)
         pane.isEmpty -> EmptyCollection(onGoToBooster)
         else -> CardGrid(gridState) {
             items(pane.items, key = { it.hamster.id }) { item ->
@@ -198,9 +238,11 @@ private fun CollectionPaneContent(
 private fun CataloguePaneContent(
     pane: CataloguePane,
     gridState: LazyGridState,
+    filtered: Boolean,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onOpenCard: (String) -> Unit,
+    onResetFilters: () -> Unit,
 ) {
     LoadMoreWhenNearEnd(
         gridState = gridState,
@@ -212,6 +254,7 @@ private fun CataloguePaneContent(
     when {
         pane.items.isEmpty() && pane.error != null -> FullScreenError(pane.error, onRetry)
         pane.items.isEmpty() && pane.loading -> FullScreenLoading()
+        pane.isEmpty && filtered -> FilteredEmpty(onResetFilters)
         pane.isEmpty -> CentredMessage(stringResource(R.string.inventory_catalogue_empty), InventoryTags.EMPTY)
         else -> CardGrid(gridState) {
             items(pane.items, key = { it.id }) { hamster ->
@@ -332,6 +375,51 @@ private fun FullScreenError(error: InventoryError, onRetry: () -> Unit) {
     }
 }
 
+/**
+ * Puts the grid back at the top when the filter changes, and only then.
+ *
+ * A filter change empties the list, so a scroll position of 200 would be
+ * meaningless; but two other things must NOT move the grid, and both would if
+ * this were a bare `LaunchedEffect(generation)`:
+ *
+ * - coming back from a card page, which re-enters composition with the same
+ *   filter and a scroll position the nav entry restored;
+ * - a rotation, which does the same.
+ *
+ * The generation last acted on is therefore remembered *saveably*, so it is
+ * restored alongside the scroll position and compares equal in both cases.
+ */
+@Composable
+private fun ScrollToTopOnFilterChange(generation: Int, gridState: LazyGridState) {
+    var acted by rememberSaveable { mutableIntStateOf(generation) }
+    LaunchedEffect(generation) {
+        if (generation != acted) {
+            acted = generation
+            gridState.scrollToItem(0)
+        }
+    }
+}
+
+/** The filter matched nothing. Distinct from "you own nothing": see the call site. */
+@Composable
+private fun FilteredEmpty(onResetFilters: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp).testTag(InventoryTags.EMPTY),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.inventory_filtered_empty),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onResetFilters, modifier = Modifier.testTag(FilterTags.RESET)) {
+            Text(stringResource(R.string.inventory_reset_filters))
+        }
+    }
+}
+
 @Composable
 private fun EmptyCollection(onGoToBooster: () -> Unit) {
     Column(
@@ -395,6 +483,9 @@ private fun InventoryCataloguePreview() {
                 catalogue = CataloguePane(items = cards, pagesLoaded = 1, total = 280),
             ),
             onSelectTab = {},
+            onSelectRarity = {},
+            onSelectSort = {},
+            onResetFilters = {},
             onLoadMore = {},
             onRetry = {},
             onBack = {},
@@ -411,6 +502,9 @@ private fun InventoryEmptyCollectionPreview() {
         InventoryScreen(
             state = InventoryUiState(collection = CollectionPane(loaded = true)),
             onSelectTab = {},
+            onSelectRarity = {},
+            onSelectSort = {},
+            onResetFilters = {},
             onLoadMore = {},
             onRetry = {},
             onBack = {},

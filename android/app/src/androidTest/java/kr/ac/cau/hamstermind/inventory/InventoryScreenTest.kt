@@ -2,10 +2,12 @@ package kr.ac.cau.hamstermind.inventory
 
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kr.ac.cau.hamstermind.net.dto.CollectionItemDto
@@ -46,6 +48,9 @@ class InventoryScreenTest {
             InventoryScreen(
                 state = state,
                 onSelectTab = { selectedTab = it },
+                onSelectRarity = {},
+                onSelectSort = {},
+                onResetFilters = {},
                 onLoadMore = {},
                 onRetry = { retries++ },
                 onBack = {},
@@ -130,8 +135,14 @@ class InventoryScreenTest {
         )
 
         // The criterion: "a Retry button that does not lose the pages already
-        // loaded". Both are on screen at once.
+        // loaded". The cards are still there...
         compose.onNodeWithText("Hamster 1").assertIsDisplayed()
+        // ...and the retry is at the end of them. Since #48 put a filter bar
+        // above the grid, six cards no longer leave the footer on screen at
+        // once — which is exactly how a player meets it: at the bottom of
+        // what loaded.
+        compose.onNodeWithTag(InventoryTags.GRID)
+            .performScrollToNode(hasTestTag(InventoryTags.RETRY))
         compose.onNodeWithTag(InventoryTags.RETRY).assertIsDisplayed()
     }
 

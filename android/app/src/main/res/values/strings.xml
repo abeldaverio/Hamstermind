@@ -51,6 +51,15 @@
          rather than a blank screen. -->
     <string name="inventory_catalogue_empty">The catalogue is empty.</string>
 
+    <!-- Filters and sorting (#48) -->
+    <string name="inventory_result_count" tools:ignore="PluralsCandidate">%1$d cards</string>
+    <string name="inventory_sort_label">Sort: %1$s</string>
+    <string name="inventory_sort_name">Name</string>
+    <string name="inventory_sort_rarity">Rarity</string>
+    <string name="inventory_sort_obtained">Obtained</string>
+    <string name="inventory_filtered_empty">No card matches this filter</string>
+    <string name="inventory_reset_filters">Reset filters</string>
+
     <!-- Card detail (#49) -->
     <string name="detail_artist">Art by %1$s</string>
     <string name="detail_likes">%1$s likes</string>

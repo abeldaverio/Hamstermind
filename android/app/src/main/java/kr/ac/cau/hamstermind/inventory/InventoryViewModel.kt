@@ -1,7 +1,9 @@
 package kr.ac.cau.hamstermind.inventory
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -14,8 +16,10 @@ import kotlinx.coroutines.launch
 import kr.ac.cau.hamstermind.HamstermindApp
 import kr.ac.cau.hamstermind.net.ApiResult
 import kr.ac.cau.hamstermind.net.dto.CollectionDto
+import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.HamsterListDto
+import kr.ac.cau.hamstermind.net.dto.Rarity
 
 /**
  * The inventory's two panes.
@@ -43,11 +47,14 @@ import kr.ac.cau.hamstermind.net.dto.HamsterListDto
  * with no Retrofit, no MockWebServer and no device.
  */
 class InventoryViewModel(
-    private val loadCollection: suspend () -> ApiResult<CollectionDto>,
-    private val loadCataloguePage: suspend (page: Int, pageSize: Int) -> ApiResult<HamsterListDto>,
+    private val savedState: SavedStateHandle,
+    private val loadCollection: suspend (rarity: Rarity?, sort: CollectionSort) -> ApiResult<CollectionDto>,
+    private val loadCataloguePage: suspend (page: Int, pageSize: Int, rarity: Rarity?) -> ApiResult<HamsterListDto>,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(InventoryUiState())
+    private val _state = MutableStateFlow(
+        InventoryUiState(tab = savedState.readTab(), filters = savedState.readFilters()),
+    )
     val state: StateFlow<InventoryUiState> = _state.asStateFlow()
 
     private var collectionJob: Job? = null
@@ -60,6 +67,7 @@ class InventoryViewModel(
     }
 
     fun selectTab(tab: InventoryTab) {
+        savedState[KEY_TAB] = tab.name
         _state.update { it.copy(tab = tab) }
         // A tab the player has never opened has nothing in it yet; one they
         // have is left exactly as they left it, scroll included.
@@ -84,6 +92,60 @@ class InventoryViewModel(
         }
     }
 
+    /** A rarity chip. Passing the chip that is already on deselects it. */
+    fun selectRarity(rarity: Rarity?) {
+        val current = _state.value.filters
+        applyFilters(current.copy(rarity = if (current.rarity == rarity) null else rarity))
+    }
+
+    fun selectSort(sort: CollectionSort) {
+        applyFilters(_state.value.filters.copy(sort = sort))
+    }
+
+    /** The "Reset filters" button on the filtered empty state. Clears both axes. */
+    fun resetFilters() = applyFilters(InventoryFilters())
+
+    /**
+     * Re-asks the server, rather than narrowing what is on screen.
+     *
+     * Filtering the loaded pages locally is the trap this ticket names: the
+     * catalogue holds whatever pages the player happened to scroll through,
+     * so "legendary" over 2 loaded pages would show 4 cards and call it 4,
+     * when the answer is 10. Both panes are therefore emptied and asked again
+     * from page 1.
+     *
+     * Only the visible pane is re-fetched. The other one is left cleared, and
+     * [selectTab] loads it when the player actually goes there — a filter
+     * change should not cost two requests when one of them may never be
+     * looked at.
+     */
+    private fun applyFilters(filters: InventoryFilters) {
+        if (filters == _state.value.filters) return
+
+        savedState[KEY_RARITY] = filters.rarity?.name
+        savedState[KEY_SORT] = filters.sort.name
+
+        // The answers in flight were asked under the old filter. Cancelling
+        // is what normally stops them; `filterGeneration` below is the guard
+        // for a response that is already past its suspension point.
+        collectionJob?.cancel()
+        catalogueJob?.cancel()
+
+        _state.update {
+            it.copy(
+                filters = filters,
+                filterGeneration = it.filterGeneration + 1,
+                collection = CollectionPane(totalCards = it.collection.totalCards),
+                catalogue = CataloguePane(),
+            )
+        }
+
+        when (_state.value.tab) {
+            InventoryTab.COLLECTION -> refreshCollection()
+            InventoryTab.CATALOGUE -> loadFirstCataloguePage()
+        }
+    }
+
     /** The grid is close to its end. Safe to call often: it drops what it cannot act on. */
     fun loadMore() {
         val pane = _state.value.catalogue
@@ -103,9 +165,13 @@ class InventoryViewModel(
 
     private fun refreshCollection() {
         if (collectionJob?.isActive == true) return
+        val generation = _state.value.filterGeneration
+        val filters = _state.value.filters
         collectionJob = viewModelScope.launch {
             _state.update { it.copy(collection = it.collection.copy(loading = true, error = null)) }
-            when (val result = loadCollection()) {
+            val result = loadCollection(filters.rarity, filters.sort)
+            if (_state.value.filterGeneration != generation) return@launch
+            when (result) {
                 is ApiResult.Success -> _state.update {
                     it.copy(
                         collection = it.collection.copy(
@@ -132,6 +198,8 @@ class InventoryViewModel(
 
     private suspend fun fetchCataloguePage(page: Int) {
         val isFirst = page == 1
+        val generation = _state.value.filterGeneration
+        val rarity = _state.value.filters.rarity
         _state.update {
             it.copy(
                 catalogue = it.catalogue.copy(
@@ -141,7 +209,11 @@ class InventoryViewModel(
                 ),
             )
         }
-        when (val result = loadCataloguePage(page, CATALOGUE_PAGE_SIZE)) {
+        val result = loadCataloguePage(page, CATALOGUE_PAGE_SIZE, rarity)
+        // The filter moved on while this page was in flight. Writing these
+        // items now would put cards from the previous rarity into the grid.
+        if (_state.value.filterGeneration != generation) return
+        when (result) {
             is ApiResult.Success -> _state.update {
                 val pane = it.catalogue
                 val merged = if (isFirst) result.data.items else pane.items.plusNew(result.data.items)
@@ -186,13 +258,41 @@ class InventoryViewModel(
             initializer {
                 val api = (this[APPLICATION_KEY] as HamstermindApp).api
                 InventoryViewModel(
-                    loadCollection = { api.getCollection() },
-                    loadCataloguePage = { page, pageSize -> api.listHamsters(page = page, pageSize = pageSize) },
+                    savedState = createSavedStateHandle(),
+                    loadCollection = { rarity, sort -> api.getCollection(rarity = rarity, sort = sort) },
+                    // `rarity` is left out of the URL when null rather than
+                    // sent empty: `?rarity=` is a 422 from zod, not "no
+                    // filter". Retrofit drops a null @Query, which is exactly
+                    // that behaviour, so nothing extra is needed here.
+                    loadCataloguePage = { page, pageSize, rarity ->
+                        api.listHamsters(rarity = rarity, page = page, pageSize = pageSize)
+                    },
                 )
             }
         }
     }
 }
+
+private const val KEY_RARITY = "inventory_rarity"
+private const val KEY_SORT = "inventory_sort"
+private const val KEY_TAB = "inventory_tab"
+
+/**
+ * Enums are stored by [Enum.name], not by their wire value, and read back with
+ * a lookup that returns null instead of throwing. A handle restored after
+ * process death can hold a value written by a previous version of the app;
+ * `valueOf` on one of those would crash the screen on open, which is a steep
+ * price for a filter chip.
+ */
+private fun SavedStateHandle.readTab() =
+    get<String>(KEY_TAB)?.let { saved -> InventoryTab.entries.firstOrNull { it.name == saved } }
+        ?: InventoryTab.COLLECTION
+
+private fun SavedStateHandle.readFilters() = InventoryFilters(
+    rarity = get<String>(KEY_RARITY)?.let { saved -> Rarity.entries.firstOrNull { it.name == saved } },
+    sort = get<String>(KEY_SORT)?.let { saved -> CollectionSort.entries.firstOrNull { it.name == saved } }
+        ?: CollectionSort.NAME,
+)
 
 private fun ApiResult.ApiError.asInventoryError() = InventoryError.Unexpected(httpStatus)
 

@@ -1,7 +1,9 @@
 package kr.ac.cau.hamstermind.inventory
 
 import kr.ac.cau.hamstermind.net.dto.CollectionItemDto
+import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
+import kr.ac.cau.hamstermind.net.dto.Rarity
 
 /**
  * What `GET /hamsters` is asked for at a time. The server's own default is 50
@@ -86,8 +88,69 @@ data class CollectionPane(
     val isEmpty: Boolean get() = loaded && items.isEmpty()
 }
 
+/**
+ * The filter bar (#48). One rarity at a time, and one sort order.
+ *
+ * ## Why [sort] reaches only the collection
+ *
+ * `GET /me/collection` takes `sort=name|rarity|obtained`. `GET /hamsters`
+ * takes **no sort parameter at all** in the frozen contract — and it does not
+ * reject one either: `?sort=rarity` there answers `200` with the cards in
+ * their usual `name, id` order, because zod strips the unknown key. A sort
+ * selector on the Catalogue tab would therefore look like it worked and
+ * quietly do nothing, which is worse than not offering it. So the selector is
+ * shown on My collection only, and the catalogue keeps the server's order.
+ * Adding `sort` to `GET /hamsters` is a change to a contract all three of us
+ * code against, so it belongs in its own ticket, not in this one.
+ *
+ * The rarity filter has no such problem: both endpoints take `rarity`.
+ */
+data class InventoryFilters(
+    val rarity: Rarity? = null,
+    val sort: CollectionSort = CollectionSort.NAME,
+) {
+    /** Nothing is narrowing the grid, so an empty grid is not the filter's doing. */
+    val isDefault: Boolean get() = rarity == null && sort == CollectionSort.NAME
+}
+
 data class InventoryUiState(
     val tab: InventoryTab = InventoryTab.COLLECTION,
+    val filters: InventoryFilters = InventoryFilters(),
+    /**
+     * Bumped on every filter change, and never otherwise.
+     *
+     * It does two jobs. A request in flight compares it on arrival and drops
+     * its answer if it no longer matches, so a fast series of taps cannot let
+     * a slow earlier response overwrite a later one. And the grid watches it
+     * to scroll back to the top — only on a real change, which is what tells
+     * that apart from coming back from a card page, where the scroll position
+     * must survive.
+     */
+    val filterGeneration: Int = 0,
     val collection: CollectionPane = CollectionPane(),
     val catalogue: CataloguePane = CataloguePane(),
-)
+) {
+    /**
+     * How many cards the current filter matched, or null while unknown.
+     *
+     * The catalogue reads the response's `total`, which the server computes
+     * with the same filter clauses as the page itself. The collection has no
+     * such number: `total_owned` is **deliberately unfiltered** server-side
+     * (it is half of a progress pair with `total_cards`, see CLAUDE.md), so
+     * using it here would print "47" under a filter that matched 5. The
+     * collection comes down unpaginated, so its own item count IS the
+     * complete filtered count.
+     */
+    val resultCount: Int?
+        get() = when (tab) {
+            InventoryTab.COLLECTION -> if (collection.loaded) collection.items.size else null
+            InventoryTab.CATALOGUE -> catalogue.total
+        }
+
+    /** The visible pane answered, and the answer is empty. */
+    val visiblePaneIsEmpty: Boolean
+        get() = when (tab) {
+            InventoryTab.COLLECTION -> collection.isEmpty
+            InventoryTab.CATALOGUE -> catalogue.isEmpty
+        }
+}
