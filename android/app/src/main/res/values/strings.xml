@@ -93,6 +93,20 @@
     <string name="profile_showcase_score">%1$d / %2$d</string>
     <string name="profile_showcase_empty">No card on display yet \u2014 pick nine favourites.</string>
     <string name="profile_error">Could not load your profile.</string>
+    <string name="profile_view_player">View a player\'s showcase</string>
+
+    <!-- Another player's public showcase (#57) -->
+    <string name="public_profile_title">A player\'s showcase</string>
+    <string name="public_profile_field">Pseudo</string>
+    <string name="public_profile_search">View</string>
+    <string name="public_profile_hint">Type a player\'s pseudo to see the nine cards they put on display.</string>
+    <string name="public_profile_completion">Collection %1$s%%</string>
+    <string name="public_profile_showcase_untitled">Showcase</string>
+    <string name="public_profile_showcase_empty">This player has not composed their showcase yet.</string>
+    <string name="public_profile_not_found">No player has this pseudo.</string>
+    <string name="public_profile_invalid">A pseudo is 3 to 24 characters, and only letters, digits, \u201c-\u201d and \u201c_\u201d.</string>
+    <string name="public_profile_unreachable">Could not reach the server.</string>
+    <string name="public_profile_failed">The server answered %1$d. Nothing to do here \u2014 report it.</string>
 
     <!-- Card picker (#56) -->
     <string name="picker_title">Pick a card for slot %1$d</string>

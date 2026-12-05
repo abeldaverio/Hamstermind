@@ -32,6 +32,7 @@ class ProfileScreenTest {
     private var edits = 0
     private var settings = 0
     private var retries = 0
+    private var viewPlayer = 0
     private var openedCard: String? = null
 
     private fun card(i: Int, rarity: Rarity = Rarity.COMMON) = HamsterDto(
@@ -78,6 +79,7 @@ class ProfileScreenTest {
                     onEditShowcase = { edits++ },
                     onOpenSettings = { settings++ },
                     onOpenCard = { openedCard = it },
+                    onViewPlayer = { viewPlayer++ },
                     onRetry = { retries++ },
                 )
             }
@@ -254,5 +256,20 @@ class ProfileScreenTest {
         assertEquals(1, edits)
         assertEquals(1, settings)
         assertEquals(1, back)
+    }
+
+    /**
+     * #57's entry point. On the profile and not on the booster screen: the
+     * question "whose showcase can I look at" comes after composing one's own.
+     */
+    @Test
+    fun theProfileOffersTheLookupOfAnotherPlayer() {
+        show(content())
+
+        compose.onNodeWithTag(ProfileTags.CONTENT)
+            .performScrollToNode(hasTestTag(ProfileTags.VIEW_PLAYER))
+        compose.onNodeWithTag(ProfileTags.VIEW_PLAYER).performClick()
+
+        assertEquals(1, viewPlayer)
     }
 }

@@ -48,6 +48,16 @@ data class HamsterDetailRoute(val hamsterId: String)
 data object ProfileRoute
 
 /**
+ * Another player's public showcase (#57), looked up by pseudo. Reached from
+ * [ProfileRoute]. It takes no argument on purpose: the pseudo is typed on the
+ * screen itself, and carrying it in the route would mean a back stack entry
+ * per lookup — three players compared during the presentation would be three
+ * taps of Back to leave.
+ */
+@Serializable
+data object PublicProfileRoute
+
+/**
  * The 3x3 showcase editor (#56). Reached from [ProfileRoute], which is where
  * the showcase is displayed — editing it from anywhere else would leave the
  * player with no before-and-after. It takes no argument: the editor reads the

@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ object ProfileTags {
     const val SHOWCASE_SCORE = "profile_showcase_score"
     const val SHOWCASE_EMPTY = "profile_showcase_empty"
     const val EDIT_SHOWCASE = "profile_edit_showcase"
+    const val VIEW_PLAYER = "profile_view_player"
     const val SETTINGS = "profile_settings"
     const val BACK = "profile_back"
     const val LOADING = "profile_loading"
@@ -63,6 +65,7 @@ fun ProfileRoute(
     onEditShowcase: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenCard: (String) -> Unit,
+    onViewPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -82,6 +85,7 @@ fun ProfileRoute(
         onEditShowcase = onEditShowcase,
         onOpenSettings = onOpenSettings,
         onOpenCard = onOpenCard,
+        onViewPlayer = onViewPlayer,
         onRetry = viewModel::retry,
         modifier = modifier,
     )
@@ -94,6 +98,7 @@ fun ProfileScreen(
     onEditShowcase: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenCard: (String) -> Unit,
+    onViewPlayer: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -136,6 +141,7 @@ fun ProfileScreen(
                 content = state,
                 onEditShowcase = onEditShowcase,
                 onOpenCard = onOpenCard,
+                onViewPlayer = onViewPlayer,
             )
         }
     }
@@ -146,6 +152,7 @@ private fun ProfileContent(
     content: ProfileUiState.Content,
     onEditShowcase: () -> Unit,
     onOpenCard: (String) -> Unit,
+    onViewPlayer: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -233,6 +240,15 @@ private fun ProfileContent(
         ) {
             Text(stringResource(R.string.profile_edit_showcase))
         }
+
+        // Secondary, and under the player's own showcase on purpose: #57 is
+        // the answer to "mine is composed, now whose can I look at".
+        OutlinedButton(
+            onClick = onViewPlayer,
+            modifier = Modifier.fillMaxWidth().testTag(ProfileTags.VIEW_PLAYER),
+        ) {
+            Text(stringResource(R.string.profile_view_player))
+        }
     }
 }
 
@@ -286,6 +302,7 @@ private fun ProfilePreview() {
             onEditShowcase = {},
             onOpenSettings = {},
             onOpenCard = {},
+            onViewPlayer = {},
             onRetry = {},
         )
     }
