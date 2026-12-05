@@ -28,6 +28,7 @@ import kr.ac.cau.hamstermind.booster.BoosterRoute
 import androidx.navigation.toRoute
 import kr.ac.cau.hamstermind.inventory.HamsterDetailRoute as HamsterDetailScreenRoute
 import kr.ac.cau.hamstermind.inventory.InventoryRoute as InventoryScreenRoute
+import kr.ac.cau.hamstermind.profile.ProfileRoute as ProfileScreenRoute
 import kr.ac.cau.hamstermind.profile.ShowcaseEditorRoute as ShowcaseEditorScreenRoute
 import kr.ac.cau.hamstermind.settings.SettingsRoute as SettingsScreenRoute
 
@@ -94,7 +95,7 @@ fun HamstermindNavHost(
                 onLogout = onLogout,
                 onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                 onOpenInventory = { nav.navigate(InventoryRoute) { launchSingleTop = true } },
-                onOpenShowcase = { nav.navigate(ShowcaseEditorRoute) { launchSingleTop = true } },
+                onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
             )
         }
         composable<InventoryRoute> {
@@ -106,6 +107,14 @@ fun HamstermindNavHost(
                 // navigating: Home is already underneath, and pushing a second
                 // copy of it would put the inventory back on the back button.
                 onGoToBooster = { if (nav.currentDestination?.hasRoute<InventoryRoute>() == true) nav.popBackStack() },
+                onOpenCard = { id -> nav.navigate(HamsterDetailRoute(id)) { launchSingleTop = true } },
+            )
+        }
+        composable<ProfileRoute> {
+            ProfileScreenRoute(
+                onBack = { if (nav.currentDestination?.hasRoute<ProfileRoute>() == true) nav.popBackStack() },
+                onEditShowcase = { nav.navigate(ShowcaseEditorRoute) { launchSingleTop = true } },
+                onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                 onOpenCard = { id -> nav.navigate(HamsterDetailRoute(id)) { launchSingleTop = true } },
             )
         }

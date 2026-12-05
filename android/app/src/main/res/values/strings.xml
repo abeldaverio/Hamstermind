@@ -41,7 +41,7 @@
     <!-- Inventory (#47) -->
     <string name="inventory_title">Inventory</string>
     <string name="action_inventory">Inventory</string>
-    <string name="action_showcase">My showcase</string>
+    <string name="action_profile">My profile</string>
     <string name="inventory_tab_collection">My collection</string>
     <string name="inventory_tab_catalogue">Catalogue</string>
     <string name="inventory_empty_title">No cards yet</string>
@@ -84,6 +84,15 @@
     <string name="showcase_leave_body">Your changes to the showcase have not been sent.</string>
     <string name="showcase_leave_confirm">Leave</string>
     <string name="showcase_leave_cancel">Keep editing</string>
+
+    <!-- Profile (#55) -->
+    <string name="profile_title">My profile</string>
+    <string name="profile_member_since">Playing since %1$s</string>
+    <string name="profile_edit_showcase">Edit my showcase</string>
+    <string name="profile_showcase_untitled">My showcase</string>
+    <string name="profile_showcase_score">%1$d / %2$d</string>
+    <string name="profile_showcase_empty">No card on display yet \u2014 pick nine favourites.</string>
+    <string name="profile_error">Could not load your profile.</string>
 
     <!-- Card picker (#56) -->
     <string name="picker_title">Pick a card for slot %1$d</string>

@@ -1,27 +1,21 @@
 package kr.ac.cau.hamstermind.profile
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,20 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import kr.ac.cau.hamstermind.R
-import kr.ac.cau.hamstermind.booster.cardImageRequest
-import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 
 object ShowcaseTags {
@@ -60,10 +47,10 @@ object ShowcaseTags {
     const val CONFIRM_LEAVE = "showcase_confirm_leave"
 
     /** The cell at a position, whether it holds a card or a "+". */
-    fun slot(position: Int) = "showcase_slot_$position"
+    fun slot(position: Int) = ShowcaseGridTags.slot(position)
 
     /** The remove action on a filled cell. */
-    fun clear(position: Int) = "showcase_clear_$position"
+    fun clear(position: Int) = ShowcaseGridTags.clear(position)
 }
 
 @Composable
@@ -216,7 +203,12 @@ private fun EditorBody(
             modifier = Modifier.testTag(ShowcaseTags.SCORE),
         )
 
-        ShowcaseGrid(state = state, onOpenPicker = onOpenPicker, onClearSlot = onClearSlot)
+        ShowcaseGrid(
+            slots = state.slots,
+            onSlotClick = onOpenPicker,
+            onClear = onClearSlot,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         state.saveError?.let { error ->
             Text(
@@ -254,92 +246,6 @@ private fun EditorBody(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.fillMaxWidth().testTag(ShowcaseTags.SAVED),
             )
-        }
-    }
-}
-
-@Composable
-private fun ShowcaseGrid(
-    state: ShowcaseEditorUiState,
-    onOpenPicker: (Int) -> Unit,
-    onClearSlot: (Int) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Three fixed rows rather than a LazyVerticalGrid: there are exactly
-        // nine cells, they are all on screen, and position 1..9 reading
-        // left-to-right is the contract's own numbering.
-        for (row in 0 until 3) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                for (column in 1..3) {
-                    val position = row * 3 + column
-                    SlotCell(
-                        position = position,
-                        hamster = state.slots[position],
-                        onOpen = { onOpenPicker(position) },
-                        onClear = { onClearSlot(position) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SlotCell(
-    position: Int,
-    hamster: HamsterDto?,
-    onOpen: () -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val border = hamster?.let { rarityStyle(it.rarity) }
-
-    Box(
-        modifier = modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .border(
-                BorderStroke(
-                    border?.borderWidth ?: 1.dp,
-                    border?.color ?: MaterialTheme.colorScheme.outlineVariant,
-                ),
-                RoundedCornerShape(12.dp),
-            )
-            .clickable(onClick = onOpen)
-            .testTag(ShowcaseTags.slot(position))
-            .semantics(mergeDescendants = true) {},
-    ) {
-        if (hamster == null) {
-            Text(
-                text = stringResource(R.string.showcase_empty_slot),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        } else {
-            AsyncImage(
-                model = cardImageRequest(LocalContext.current, hamster.imageUrl),
-                contentDescription = hamster.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(4.dp)
-                    .clickable(onClick = onClear)
-                    .testTag(ShowcaseTags.clear(position)),
-            ) {
-                Text(
-                    text = stringResource(R.string.showcase_remove),
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                )
-            }
         }
     }
 }

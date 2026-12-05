@@ -40,9 +40,17 @@ data object InventoryRoute
 data class HamsterDetailRoute(val hamsterId: String)
 
 /**
- * The 3x3 showcase editor (#56). Reached from the booster screen for the same
- * reason as [InventoryRoute]: the profile (#55) that is meant to hold this
- * entry point is not written yet. It takes no argument — the editor reads the
+ * The player's own profile (#55): identity, completion and showcase. The entry
+ * point to [ShowcaseEditorRoute] and, as [SettingsRoute]'s own note asks, a
+ * second way into the settings.
+ */
+@Serializable
+data object ProfileRoute
+
+/**
+ * The 3x3 showcase editor (#56). Reached from [ProfileRoute], which is where
+ * the showcase is displayed — editing it from anywhere else would leave the
+ * player with no before-and-after. It takes no argument: the editor reads the
  * current showcase itself.
  */
 @Serializable

@@ -20,6 +20,7 @@ import java.util.Locale
 import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.CompletionDto
+import kr.ac.cau.hamstermind.net.dto.progressOf
 import kr.ac.cau.hamstermind.net.dto.RarityProgressDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
 
@@ -100,7 +101,7 @@ fun CompletionHeader(progress: Progress, modifier: Modifier = Modifier) {
             Rarity.entries.forEach { rarity ->
                 RarityProgress(
                     rarity = rarity,
-                    progress = completion.byRarity.of(rarity),
+                    progress = completion.byRarity.progressOf(rarity),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -131,16 +132,4 @@ private fun RarityProgress(rarity: Rarity, progress: RarityProgressDto, modifier
             modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
         )
     }
-}
-
-/**
- * The DTO names the four rarities as fields because the contract does; this
- * is the one place that turns an enum back into the matching one, so no call
- * site has to spell `ultra-rare` and get it wrong.
- */
-private fun kr.ac.cau.hamstermind.net.dto.ByRarityDto.of(rarity: Rarity): RarityProgressDto = when (rarity) {
-    Rarity.COMMON -> common
-    Rarity.RARE -> rare
-    Rarity.ULTRA_RARE -> ultraRare
-    Rarity.LEGENDARY -> legendary
 }

@@ -43,7 +43,7 @@ object BoosterTags {
     const val SETTINGS = "booster_settings"
     const val PSEUDO = "booster_pseudo"
     const val INVENTORY = "booster_inventory"
-    const val SHOWCASE = "booster_showcase"
+    const val PROFILE = "booster_profile"
 }
 
 /** The logged-in home screen (#38): how many boosters, and when the next one comes. */
@@ -52,7 +52,7 @@ fun BoosterRoute(
     onLogout: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenInventory: () -> Unit,
-    onOpenShowcase: () -> Unit,
+    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BoosterViewModel = viewModel(factory = BoosterViewModel.Factory),
 ) {
@@ -82,7 +82,7 @@ fun BoosterRoute(
         onLogout = onLogout,
         onOpenSettings = onOpenSettings,
         onOpenInventory = onOpenInventory,
-        onOpenShowcase = onOpenShowcase,
+        onOpenProfile = onOpenProfile,
         modifier = modifier,
     )
 }
@@ -99,7 +99,7 @@ fun BoosterScreen(
     modifier: Modifier = Modifier,
     onOpenSettings: () -> Unit = {},
     onOpenInventory: () -> Unit = {},
-    onOpenShowcase: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     // An opened pack takes the whole screen: the reveal, then the summary.
     val opened = state.opened
@@ -155,10 +155,10 @@ fun BoosterScreen(
         }
 
         OutlinedButton(
-            onClick = onOpenShowcase,
-            modifier = Modifier.fillMaxWidth().testTag(BoosterTags.SHOWCASE),
+            onClick = onOpenProfile,
+            modifier = Modifier.fillMaxWidth().testTag(BoosterTags.PROFILE),
         ) {
-            Text(stringResource(R.string.action_showcase))
+            Text(stringResource(R.string.action_profile))
         }
     }
 }
