@@ -13,7 +13,8 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
-    "db:types": "kysely-codegen --out-file src/db-types.ts"
+    "db:types": "kysely-codegen --out-file src/db-types.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

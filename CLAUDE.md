@@ -255,3 +255,22 @@ Comments in this codebase explain *why*, especially where a naive reading would 
   the pseudo is the path segment of `GET /users/{pseudo}`. One definition, in
   `api/src/schemas/identity.ts`: use `normalisePseudo`/`normaliseEmail` at every write and at
   every lookup by value, never `toLowerCase()` by hand.
+- The demo account is **seeded, not played**: `api/scripts/seed-demo.ts`
+  (`npm run seed:demo`) writes `collection` / `showcase_slot` directly, because
+  `POST /me/packs/open` is rate-limited by design and 224 cards through it would take hours.
+  It must stay both **idempotent** (found by email and reused, purge inside the transaction
+  before the rewrite, the argon2 hash kept while it verifies rather than recomputed — argon2
+  salts) and **deterministic** (one fixed seed, never `ORDER BY random()`, `first_obtained_at`
+  written explicitly instead of defaulting to `now()`), so two runs leave a byte-identical
+  account and the 8.3 screenshots keep matching the screen. It verifies its own output through
+  `getCompletion` and throws rather than leave a silently wrong demo. Targets 224/280 = 80 %,
+  uneven on purpose (legendary 6/10): a demo at 100 % legendary has nothing left to show.
+- **A test must never COMMIT a row to `hamsters`.** The suite runs one worker per file, so a
+  card committed "just for a moment" is visible to every other file: `tests/completion.test.ts`
+  used to insert a 281st card and `tests/me.test.ts`, which cross-checks `completion.total`
+  against `count(*) where rarity is not null`, failed at random with 281 against 280. Insert
+  inside a transaction and throw a sentinel to roll it back. For the same reason, a test that
+  deletes a whole rarity tier must first clear `showcase_slot` and `pack_opening_card` in that
+  same transaction: both reference `hamsters` with `NO ACTION`, so the delete is blocked by any
+  account that showcases or has ever drawn such a card — the demo account, or any teammate who
+  has played locally.
