@@ -141,6 +141,19 @@ describe('accrue — the anchor it hands back', () => {
     expect(r.next_pack_in_seconds).toBe(25);
   });
 
+  it('caps at 10 even at the demo interval, where 10 min would earn 20', () => {
+    // The reason this is worth its own case: at 600 000 ms the cap is reached
+    // after 100 minutes and nobody waits that long by accident, so a broken
+    // cap goes unnoticed. At 30 000 ms it is reached in 5 minutes, i.e. during
+    // the presentation. 10 minutes at 30 s is 20 intervals.
+    const r = accrue(0, T, at(min(10)), 30_000);
+    expect(r.pack_credit).toBe(PACK_CREDIT_CAP);
+    expect(r.next_pack_in_seconds).toBe(0);
+    // At the cap the anchor freezes at now, so the 10 unearned intervals are
+    // not banked and cannot be collected later.
+    expect(r.last_accrual_at.getTime()).toBe(at(min(10)).getTime());
+  });
+
   it('is what computeAccrual applies, with the configured interval', () => {
     expect(computeAccrual(1, ago(INTERVAL * 2), NOW)).toEqual(
       accrue(1, ago(INTERVAL * 2), NOW, INTERVAL),
