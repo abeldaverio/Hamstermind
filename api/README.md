@@ -661,6 +661,53 @@ later call answers `401 INVALID_CREDENTIALS` — never a 500, and never a 404.
 That is the same case B's launch check (issue 4.8) relies on to decide a stored
 token is dead.
 
+### The demo account (8.1)
+
+`npm run seed:demo` writes a pre-played account — `demo@hamstermind.local` /
+`hamstermind-demo` — straight into the database. A grader who registers a fresh
+account sees 0 % and an empty showcase, which is none of the work.
+
+It writes SQL rather than calling `POST /me/packs/open` 45 times: that endpoint
+is rate-limited by design, one credit per `PACK_INTERVAL_MS` capped at 10, so
+filling a collection through it would take hours and depend on the timer. The
+draw rules are not what this script demonstrates.
+
+**Idempotent and deterministic are two separate promises here, and both matter.**
+
+- Idempotent: the account is found by email and reused, and its collection,
+  showcase and pack history are purged before being rewritten, all in one
+  transaction. `collection` is keyed on `(user_id, hamster_id)` and
+  `showcase_slot` on `(user_id, position)`, so an insert without that purge
+  fails on the second run. The stored argon2 hash is kept when it still
+  verifies, instead of being recomputed — argon2 salts, so re-hashing would
+  change the row for nothing.
+- Deterministic: which cards are owned, how many copies of each and what sits
+  in the showcase all come from one fixed seed, never `ORDER BY random()`.
+  `first_obtained_at` is written explicitly rather than defaulting to `now()`.
+  Two consecutive runs leave a **byte-identical** account, which is what keeps
+  the 8.3 screenshots matching the screen on the day. Card ids are
+  `uuid5(shortcode)`, so a `db-reset.sh` reproduces the same pools and the same
+  account.
+
+The one field that moves on purpose is `last_accrual_at`, set to now, so the
+countdown starts when the seed runs.
+
+It targets **224 of 280 cards = 80.0 %**, deliberately uneven — legendary 6/10,
+ultra-rare 28/39, rare 70/86, common 120/145 — because a demo account at 100 %
+legendary has nothing left to show on the completion screen. 612 copies in all,
+32 cards at 5 or more: that 612 is exactly the figure a `SUM(amount)` regression
+in `total_owned` would display as "612 / 280", so the demo account doubles as a
+live check on it. The showcase scores 163 of 270.
+
+The script **re-reads its own result through `getCompletion`** and fails loudly
+if the account it just wrote is outside 78–82 %, has every legendary, or shows
+no duplicate badge. A demo account that is silently wrong is worse than a
+script that refuses to finish.
+
+Issue 8.1 says 288 cards and "legendary 8/14". Those are pre-EPIC-1 figures —
+288 is the number of Instagram **posts**, before 8 were rejected and before one
+card per post. The real catalogue is 280 / 145-86-39-10.
+
 ## The contract
 
 `GET /openapi.json` serves the OpenAPI 3.1 document, `GET /docs` the Swagger UI
@@ -915,6 +962,8 @@ api/
       replace.ts        the transaction + loadShowcase       (7.1, 7.8)
       profile.ts        the public profile allow-list        (7.3)
     mock/               fixtures + mock handlers             (3.5)
+  scripts/
+    seed-demo.ts        the pre-played demo account          (8.1)
   tests/
   Dockerfile            multi-stage, node:22                 (3.7)
   .dockerignore

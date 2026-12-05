@@ -70,6 +70,26 @@ describe('pickRandomByRarity', () => {
     const sentinel = new Error('rollback');
     await expect(
       db.transaction().execute(async (trx) => {
+        // showcase_slot and pack_opening_card reference hamsters with NO
+        // ACTION, so the delete below is BLOCKED by any account that
+        // showcases a legendary or has ever drawn one: the demo account of
+        // 8.1 does, and so does any teammate who has played locally. Clearing
+        // them first, inside this same transaction, keeps this test about an
+        // empty tier instead of about whoever used the database last. All of
+        // it is rolled back by the sentinel.
+        // Listed once as plain ids rather than as a shared subquery builder:
+        // one typed Kysely helper cannot span two different delete builders.
+        const legendary = await trx
+          .selectFrom('hamsters')
+          .select('id')
+          .where('rarity', '=', 'legendary')
+          .execute();
+        const legendaryIds = legendary.map((h) => h.id);
+        await trx.deleteFrom('showcase_slot').where('hamster_id', 'in', legendaryIds).execute();
+        await trx
+          .deleteFrom('pack_opening_card')
+          .where('hamster_id', 'in', legendaryIds)
+          .execute();
         await trx.deleteFrom('hamsters').where('rarity', '=', 'legendary').execute();
         await expect(pickRandomByRarity(trx, 'legendary', Math.random)).rejects.toThrow(
           /no hamster with rarity "legendary"/,

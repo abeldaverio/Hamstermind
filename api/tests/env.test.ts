@@ -64,4 +64,19 @@ describe('parseEnv', () => {
     const result = parseEnv({ ...valid, PACK_INTERVAL_MS: 'soon' });
     expect(result.success).toBe(false);
   });
+
+  it('rejects PACK_INTERVAL_MS=0, which would divide by zero in the accrual', () => {
+    // `gained = floor(elapsed / interval)` is Infinity at 0, so the account
+    // would be handed Infinity credits, clamped to the cap, forever. Refusing
+    // to start is the only safe answer; `.positive()` is what does it.
+    const result = parseEnv({ ...valid, PACK_INTERVAL_MS: '0' });
+    expect(result.success).toBe(false);
+    expect(issueNames(result)).toContain('PACK_INTERVAL_MS');
+  });
+
+  it('rejects a negative PACK_INTERVAL_MS', () => {
+    const result = parseEnv({ ...valid, PACK_INTERVAL_MS: '-1000' });
+    expect(result.success).toBe(false);
+    expect(issueNames(result)).toContain('PACK_INTERVAL_MS');
+  });
 });

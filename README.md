@@ -283,9 +283,10 @@ that folder gets executed at initialisation.
 cd api
 npm run dev        # tsx watch, reloads on save
 npm test           # vitest
-npm run typecheck  # tsc over src/ and tests/
+npm run typecheck  # tsc over src/, tests/ and scripts/
 npm run build      # -> dist/
 npm run db:types   # regenerate the types from the database
+npm run seed:demo  # the pre-played demo account, see below
 ```
 
 The server **refuses to start** on an invalid environment and tells you which
@@ -296,6 +297,44 @@ the health and docs routes needs `Authorization: Bearer <token>`, and answers
 401 without one — in mock mode too. The payload, the 30-day lifetime and the
 full allowlist are in
 [`api/README.md`](api/README.md#authentication).
+
+## The demo account
+
+A freshly registered account has an empty inventory, an empty showcase and 0 %
+completion, which shows none of the work. `npm run seed:demo` writes an account
+that has already been played:
+
+| | |
+|---|---|
+| **email** | `demo@hamstermind.local` |
+| **password** | `hamstermind-demo` |
+| **pseudo** | `demo`, so the public profile is `GET /users/demo` |
+
+```bash
+cd api && npm run seed:demo
+```
+
+224 of the 280 cards (**80 %**), deliberately uneven across rarities —
+legendary 6/10, ultra-rare 28/39 — so the per-rarity bars are worth looking at;
+32 cards held in 5 copies or more, up to `x9`, so duplicate badges show; a
+nine-card showcase titled "Pick of the litter" scoring 163 of 270; and 3 pack
+credits, so a booster can be opened in the first seconds of the demo.
+
+The password is published here on purpose: a local database and a school
+project, with no real secret at stake. It is still stored as an argon2id hash
+like any other account — the schema never learns that plaintext is acceptable.
+
+**Safe to run again.** The account is found by email and reused, its
+collection, showcase and pack history are purged and rewritten in one
+transaction, and every draw comes from a fixed seed. Two consecutive runs leave
+a byte-identical account, down to `first_obtained_at` — which is what keeps the
+demo screenshots matching the screen on the day. It needs the 280 cards to be
+loaded already: it gives one account a history, it does not replace
+`01_fill.sql`.
+
+To watch the booster timer during a demo, set `PACK_INTERVAL_MS=30000` in
+`api/.env` (30 s instead of the real 10 min) and restart the API. The credit
+cap stays at 10 whatever the interval.
 
 ## Python tooling
 
