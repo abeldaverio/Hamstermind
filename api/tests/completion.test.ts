@@ -139,54 +139,66 @@ describe('getCompletion', () => {
   });
 
   it('reads the totals from the database: a 281st card moves them', async () => {
+    // The extra card lives inside a transaction that is always rolled back.
+    // Committing it, even for the few milliseconds it used to take to insert
+    // and delete it again, makes every test running IN PARALLEL that counts
+    // the catalogue fail at random — me.test.ts cross-checks completion.total
+    // against `count(*) where rarity is not null` and saw 281 against 280.
     const before = await getCompletion(db, userId);
+    const sentinel = new Error('rollback');
 
-    const id = randomUUID();
-    await db
-      .insertInto('hamsters')
-      .values({
-        id,
-        name: CARD_NAME,
-        description: 'inserted by the completion test',
-        artist: '@almarts27',
-        url: 'https://www.instagram.com/p/TEST/media/?size=l',
-        source: 'https://www.instagram.com/p/TEST/',
-        rarity: 'common',
-      })
-      .execute();
+    await expect(
+      db.transaction().execute(async (trx) => {
+        await trx
+          .insertInto('hamsters')
+          .values({
+            id: randomUUID(),
+            name: CARD_NAME,
+            description: 'inserted by the completion test',
+            artist: '@almarts27',
+            url: 'https://www.instagram.com/p/TEST/media/?size=l',
+            source: 'https://www.instagram.com/p/TEST/',
+            rarity: 'common',
+          })
+          .execute();
 
-    const during = await getCompletion(db, userId);
-    expect(during.total).toBe(before.total + 1);
-    expect(during.by_rarity.common.total).toBe(before.by_rarity.common.total + 1);
-
-    await db.deleteFrom('hamsters').where('id', '=', id).execute();
+        const during = await getCompletion(trx, userId);
+        expect(during.total).toBe(before.total + 1);
+        expect(during.by_rarity.common.total).toBe(before.by_rarity.common.total + 1);
+        throw sentinel;
+      }),
+    ).rejects.toBe(sentinel);
 
     const after = await getCompletion(db, userId);
-    expect(after.total).toBe(before.total);
-    expect(after.by_rarity.common.total).toBe(before.by_rarity.common.total);
+    expect(after).toEqual(before);
   });
 
   it('ignores a card with no rarity, so 100 % stays reachable', async () => {
-    const id = randomUUID();
-    await db
-      .insertInto('hamsters')
-      .values({
-        id,
-        name: CARD_NAME,
-        description: 'no rarity: EPIC-1 has not derived it',
-        artist: '@almarts27',
-        url: 'https://www.instagram.com/p/TEST/media/?size=l',
-        source: 'https://www.instagram.com/p/TEST/',
-        rarity: null,
-      })
-      .execute();
+    // Rolled back, for the same reason as the test above.
+    const sentinel = new Error('rollback');
 
-    // The weighted draw selects BY rarity, so this card can never be obtained.
-    // Counting it would cap the whole game below 100 %.
-    const completion = await getCompletion(db, userId);
-    expect(completion.total).toBe(280);
+    await expect(
+      db.transaction().execute(async (trx) => {
+        await trx
+          .insertInto('hamsters')
+          .values({
+            id: randomUUID(),
+            name: CARD_NAME,
+            description: 'no rarity: EPIC-1 has not derived it',
+            artist: '@almarts27',
+            url: 'https://www.instagram.com/p/TEST/media/?size=l',
+            source: 'https://www.instagram.com/p/TEST/',
+            rarity: null,
+          })
+          .execute();
 
-    await db.deleteFrom('hamsters').where('id', '=', id).execute();
+        // The weighted draw selects BY rarity, so this card can never be
+        // obtained. Counting it would cap the whole game below 100 %.
+        const completion = await getCompletion(trx, userId);
+        expect(completion.total).toBe(280);
+        throw sentinel;
+      }),
+    ).rejects.toBe(sentinel);
   });
 
   it('does it in a single query, not one per rarity', async () => {
