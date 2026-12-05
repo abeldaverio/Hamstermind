@@ -27,8 +27,13 @@ data class HamsterDto(
     val artist: String,
     /** Load it directly (Coil). Never through the API's OkHttpClient: see AuthInterceptor. */
     @SerialName("image_url") val imageUrl: String,
-    /** The original Instagram post. */
-    @SerialName("source_url") val sourceUrl: String,
+    /**
+     * The original Instagram post. Non-null on all 280 cards (the column is
+     * NOT NULL and the contract requires the field); nullable here so that a
+     * gap in the dataset hides one action on the card sheet instead of
+     * failing to parse the card at all — see `postLink`.
+     */
+    @SerialName("source_url") val sourceUrl: String?,
     val rarity: Rarity,
     /** Null until the dataset's like counts are fetched (issue #4): null on every card today. */
     val likes: Int?,

@@ -38,6 +38,111 @@
     <string name="rarity_ultra_rare">Ultra rare</string>
     <string name="rarity_legendary">Legendary</string>
 
+    <!-- Inventory (#47) -->
+    <string name="inventory_title">Inventory</string>
+    <string name="action_inventory">Inventory</string>
+    <string name="action_profile">My profile</string>
+    <string name="inventory_tab_collection">My collection</string>
+    <string name="inventory_tab_catalogue">Catalogue</string>
+    <string name="inventory_empty_title">No cards yet</string>
+    <string name="inventory_empty_body">Your collection fills up as you open boosters.</string>
+    <string name="inventory_go_to_booster">Open a booster</string>
+    <!-- Not reachable with the seeded data: 280 cards are always there. Kept
+         so a server that answered with an empty catalogue shows a sentence
+         rather than a blank screen. -->
+    <string name="inventory_catalogue_empty">The catalogue is empty.</string>
+
+    <!-- Filters and sorting (#48) -->
+    <string name="inventory_result_count" tools:ignore="PluralsCandidate">%1$d cards</string>
+    <string name="inventory_sort_label">Sort: %1$s</string>
+    <string name="inventory_sort_name">Name</string>
+    <string name="inventory_sort_rarity">Rarity</string>
+    <string name="inventory_sort_obtained">Obtained</string>
+    <string name="inventory_filtered_empty">No card matches this filter</string>
+    <string name="inventory_reset_filters">Reset filters</string>
+
+    <!-- Duplicates and completion (#50) -->
+    <string name="inventory_completion">%1$d / %2$d \u2014 %3$s%%</string>
+    <string name="inventory_distinct_and_copies" tools:ignore="PluralsCandidate">%1$d different cards \u00b7 %2$d cards in total</string>
+    <string name="inventory_rarity_progress">%1$d / %2$d</string>
+    <string name="inventory_copies">\u00d7%1$d</string>
+    <string name="inventory_not_owned">Not owned</string>
+
+    <!-- Showcase editor (#56) -->
+    <string name="showcase_title_screen">My showcase</string>
+    <string name="showcase_title_label">Title</string>
+    <string name="showcase_title_counter">%1$d / %2$d</string>
+    <string name="showcase_score" tools:ignore="PluralsCandidate">Score %1$d / %2$d \u00b7 %3$d of %4$d slots filled</string>
+    <string name="showcase_empty_slot">+</string>
+    <string name="showcase_remove">\u00d7</string>
+    <string name="showcase_save">Save</string>
+    <string name="showcase_saved">Saved. The server scored it %1$d.</string>
+    <string name="showcase_error_offline">Could not reach the server. Your showcase is still here \u2014 try again.</string>
+    <string name="showcase_error_not_owned">One of these cards is not in your collection any more.</string>
+    <string name="showcase_error_duplicate">Two cards ended up on the same position.</string>
+    <string name="showcase_leave_title">Leave without saving?</string>
+    <string name="showcase_leave_body">Your changes to the showcase have not been sent.</string>
+    <string name="showcase_leave_confirm">Leave</string>
+    <string name="showcase_leave_cancel">Keep editing</string>
+
+    <!-- Profile (#55) -->
+    <string name="profile_title">My profile</string>
+    <string name="profile_member_since">Playing since %1$s</string>
+    <string name="profile_edit_showcase">Edit my showcase</string>
+    <string name="profile_showcase_untitled">My showcase</string>
+    <string name="profile_showcase_score">%1$d / %2$d</string>
+    <string name="profile_showcase_empty">No card on display yet \u2014 pick nine favourites.</string>
+    <string name="profile_error">Could not load your profile.</string>
+    <string name="profile_view_player">View a player\'s showcase</string>
+    <string name="profile_about">About &amp; credits</string>
+
+    <!-- About / credits (#58).
+         The handle is escaped as \@: a resource value that starts with an
+         unescaped @ is read as a reference to another resource. -->
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_artist_heading">The art</string>
+    <string name="about_artist">Every hamster in this game is a meme drawn and posted by \@almarts27 on Instagram. The pictures, the names and the captions are their work \u2014 this app only collects them, and every card links back to the post it came from.</string>
+    <string name="about_instagram">Open \@almarts27 on Instagram</string>
+    <string name="about_course_heading">The project</string>
+    <string name="about_course">A student project written for the ADMD course at Chung-Ang University, Seoul.</string>
+    <string name="about_non_commercial">No commercial use: nothing here is sold, there is no advertising and no in-app purchase, and the app is not published on any store. It exists for the course and for its grading.</string>
+
+    <!-- Another player's public showcase (#57) -->
+    <string name="public_profile_title">A player\'s showcase</string>
+    <string name="public_profile_field">Pseudo</string>
+    <string name="public_profile_search">View</string>
+    <string name="public_profile_hint">Type a player\'s pseudo to see the nine cards they put on display.</string>
+    <string name="public_profile_completion">Collection %1$s%%</string>
+    <string name="public_profile_showcase_untitled">Showcase</string>
+    <string name="public_profile_showcase_empty">This player has not composed their showcase yet.</string>
+    <string name="public_profile_not_found">No player has this pseudo.</string>
+    <string name="public_profile_invalid">A pseudo is 3 to 24 characters, and only letters, digits, \u201c-\u201d and \u201c_\u201d.</string>
+    <string name="public_profile_unreachable">Could not reach the server.</string>
+    <string name="public_profile_failed">The server answered %1$d. Nothing to do here \u2014 report it.</string>
+
+    <!-- Card picker (#56) -->
+    <string name="picker_title">Pick a card for slot %1$d</string>
+    <string name="picker_search">Search by name</string>
+    <string name="picker_count" tools:ignore="PluralsCandidate">%1$d cards</string>
+    <string name="picker_placed">On slot %1$d</string>
+    <string name="picker_no_match">No card of yours matches this search</string>
+    <string name="picker_nothing_owned">You do not own any card yet</string>
+
+    <!-- Card detail (#49) -->
+    <string name="detail_artist">Art by %1$s</string>
+    <string name="detail_likes">%1$s likes</string>
+    <string name="detail_not_owned">Not owned</string>
+    <!-- Not a plural: the multiplication sign already carries the count, and
+         the wording does not change between one copy and seven. -->
+    <string name="detail_owned_copies" tools:ignore="PluralsCandidate">Owned \u00d7%1$d</string>
+    <string name="detail_owned_since" tools:ignore="PluralsCandidate">Owned \u00d7%1$d \u00b7 first obtained %2$s</string>
+    <string name="detail_view_original">View the original post</string>
+    <!-- Shared by the card sheet (#49) and the credits screen (#58): both hand
+         a link to the system, and a bare emulator has nothing to take it. -->
+    <string name="error_no_browser">No app on this device can open links.</string>
+    <string name="detail_not_found">This card does not exist.</string>
+
     <!-- Shared by Register and Login -->
     <string name="field_email">Email</string>
     <string name="field_password">Password</string>

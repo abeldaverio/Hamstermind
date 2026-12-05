@@ -25,6 +25,13 @@ import kr.ac.cau.hamstermind.auth.LoginRoute as LoginScreenRoute
 import kr.ac.cau.hamstermind.auth.RegisterRoute as RegisterScreenRoute
 import kr.ac.cau.hamstermind.auth.SessionState
 import kr.ac.cau.hamstermind.booster.BoosterRoute
+import androidx.navigation.toRoute
+import kr.ac.cau.hamstermind.inventory.HamsterDetailRoute as HamsterDetailScreenRoute
+import kr.ac.cau.hamstermind.inventory.InventoryRoute as InventoryScreenRoute
+import kr.ac.cau.hamstermind.profile.AboutRoute as AboutScreenRoute
+import kr.ac.cau.hamstermind.profile.ProfileRoute as ProfileScreenRoute
+import kr.ac.cau.hamstermind.profile.PublicProfileRoute as PublicProfileScreenRoute
+import kr.ac.cau.hamstermind.profile.ShowcaseEditorRoute as ShowcaseEditorScreenRoute
 import kr.ac.cau.hamstermind.settings.SettingsRoute as SettingsScreenRoute
 
 /**
@@ -89,6 +96,57 @@ fun HamstermindNavHost(
             BoosterRoute(
                 onLogout = onLogout,
                 onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                onOpenInventory = { nav.navigate(InventoryRoute) { launchSingleTop = true } },
+                onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<InventoryRoute> {
+            InventoryScreenRoute(
+                // Guarded like Settings is: a double tap on Back would pop
+                // Home too and leave an empty screen.
+                onBack = { if (nav.currentDestination?.hasRoute<InventoryRoute>() == true) nav.popBackStack() },
+                // The empty collection offers a booster. Popping rather than
+                // navigating: Home is already underneath, and pushing a second
+                // copy of it would put the inventory back on the back button.
+                onGoToBooster = { if (nav.currentDestination?.hasRoute<InventoryRoute>() == true) nav.popBackStack() },
+                onOpenCard = { id -> nav.navigate(HamsterDetailRoute(id)) { launchSingleTop = true } },
+            )
+        }
+        composable<ProfileRoute> {
+            ProfileScreenRoute(
+                onBack = { if (nav.currentDestination?.hasRoute<ProfileRoute>() == true) nav.popBackStack() },
+                onEditShowcase = { nav.navigate(ShowcaseEditorRoute) { launchSingleTop = true } },
+                onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                onOpenCard = { id -> nav.navigate(HamsterDetailRoute(id)) { launchSingleTop = true } },
+                onViewPlayer = { nav.navigate(PublicProfileRoute) { launchSingleTop = true } },
+                onOpenAbout = { nav.navigate(AboutRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<AboutRoute> {
+            AboutScreenRoute(
+                onBack = { if (nav.currentDestination?.hasRoute<AboutRoute>() == true) nav.popBackStack() },
+            )
+        }
+        composable<PublicProfileRoute> {
+            PublicProfileScreenRoute(
+                onBack = {
+                    if (nav.currentDestination?.hasRoute<PublicProfileRoute>() == true) nav.popBackStack()
+                },
+                onOpenCard = { id -> nav.navigate(HamsterDetailRoute(id)) { launchSingleTop = true } },
+            )
+        }
+        composable<ShowcaseEditorRoute> {
+            ShowcaseEditorScreenRoute(
+                onBack = {
+                    if (nav.currentDestination?.hasRoute<ShowcaseEditorRoute>() == true) nav.popBackStack()
+                },
+            )
+        }
+
+        composable<HamsterDetailRoute> { entry ->
+            HamsterDetailScreenRoute(
+                hamsterId = entry.toRoute<HamsterDetailRoute>().hamsterId,
+                onBack = { if (nav.currentDestination?.hasRoute<HamsterDetailRoute>() == true) nav.popBackStack() },
             )
         }
         composable<SettingsRoute> {

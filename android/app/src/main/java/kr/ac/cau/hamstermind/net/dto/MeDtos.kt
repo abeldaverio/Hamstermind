@@ -50,6 +50,20 @@ data class RarityProgressDto(
     val total: Int,
 )
 
+/**
+ * The contract names the four rarities as object keys, so the DTO names them
+ * as fields; this is the one place that turns a [Rarity] back into the
+ * matching one. Every screen that breaks completion down by rarity goes
+ * through it, so none of them has to spell `ultra-rare` and discover at
+ * runtime that `ultraRare` reads `null`.
+ */
+fun ByRarityDto.progressOf(rarity: Rarity): RarityProgressDto = when (rarity) {
+    Rarity.COMMON -> common
+    Rarity.RARE -> rare
+    Rarity.ULTRA_RARE -> ultraRare
+    Rarity.LEGENDARY -> legendary
+}
+
 /** DELETE /me: the password is asked again, a token alone cannot delete the account. */
 @Serializable
 data class DeleteMeRequest(
