@@ -48,6 +48,15 @@ data class HamsterDetailRoute(val hamsterId: String)
 data object ProfileRoute
 
 /**
+ * About / credits (#58): who drew the cards, the course, and the absence of
+ * any commercial use. One tap from [ProfileRoute], which is what the ticket's
+ * "at most two taps" asks for — and the shallowest place it could sit without
+ * taking a line from the booster screen.
+ */
+@Serializable
+data object AboutRoute
+
+/**
  * Another player's public showcase (#57), looked up by pseudo. Reached from
  * [ProfileRoute]. It takes no argument on purpose: the pseudo is typed on the
  * screen itself, and carrying it in the route would mean a back stack entry

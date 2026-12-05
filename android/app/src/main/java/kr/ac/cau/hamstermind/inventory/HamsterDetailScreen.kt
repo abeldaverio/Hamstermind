@@ -1,7 +1,5 @@
 package kr.ac.cau.hamstermind.inventory
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -51,6 +48,7 @@ import kr.ac.cau.hamstermind.booster.cardImageRequest
 import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
+import kr.ac.cau.hamstermind.ui.openExternalLink
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
 
 /**
@@ -97,21 +95,10 @@ fun HamsterDetailRoute(
         state = state,
         onBack = onBack,
         onRetry = viewModel::retry,
-        onOpenPost = { url ->
-            noBrowser = false
-            try {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, url.toUri())
-                        // The activity is started from a composable's context,
-                        // which may not be an Activity in every host.
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (_: ActivityNotFoundException) {
-                // A bare emulator image often has no browser at all — which is
-                // exactly the setup of a demo. Say so instead of crashing.
-                noBrowser = true
-            }
-        },
+        // A bare emulator image often has no browser at all, which is exactly
+        // the setup of a demo: openExternalLink reports that instead of
+        // throwing, and the message is shown rather than the crash.
+        onOpenPost = { url -> noBrowser = !openExternalLink(context, url) },
         noBrowser = noBrowser,
         modifier = modifier,
     )
@@ -236,16 +223,18 @@ private fun CardBody(
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-        Button(
-            onClick = { onOpenPost(hamster.sourceUrl) },
-            modifier = Modifier.fillMaxWidth().testTag(DetailTags.OPEN_POST),
-        ) {
-            Text(stringResource(R.string.detail_view_original))
+        postLink(hamster.sourceUrl)?.let { url ->
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = { onOpenPost(url) },
+                modifier = Modifier.fillMaxWidth().testTag(DetailTags.OPEN_POST),
+            ) {
+                Text(stringResource(R.string.detail_view_original))
+            }
         }
         if (noBrowser) {
             Text(
-                text = stringResource(R.string.detail_no_browser),
+                text = stringResource(R.string.error_no_browser),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.testTag(DetailTags.NO_BROWSER),
@@ -253,6 +242,22 @@ private fun CardBody(
         }
     }
 }
+
+/**
+ * The card's original post, or null when there is nothing worth opening.
+ *
+ * `hamsters.source` is NOT NULL in the schema and `source_url` is required by
+ * the frozen contract, so every one of the 280 cards has a real Instagram URL
+ * today — checked against the database, not assumed. This is the client being
+ * tolerant anyway, because the alternative is bad: a missing or empty value
+ * would put a button on screen that opens a blank page, and a deserialiser
+ * that refuses the null would replace the whole card with an error over a
+ * decoration. A scheme check rather than a non-empty check, because
+ * `ACTION_VIEW` on "null" or "n/a" also finds no app and would only ever show
+ * the no-browser message.
+ */
+internal fun postLink(sourceUrl: String?): String? =
+    sourceUrl?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 
 @Composable
 private fun OwnershipLine(ownership: Ownership) {

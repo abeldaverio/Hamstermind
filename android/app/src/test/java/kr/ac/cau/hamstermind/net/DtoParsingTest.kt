@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kr.ac.cau.hamstermind.net.dto.CollectionDto
+import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.HamsterListDto
 import kr.ac.cau.hamstermind.net.dto.MeDto
 import kr.ac.cau.hamstermind.net.dto.PackOpeningDto
@@ -96,6 +97,24 @@ class DtoParsingTest {
         assertEquals("https://example.com/placeholder.jpg", card.imageUrl)
         assertEquals("https://www.instagram.com/p/C0j4nQ-rx4e/", card.sourceUrl)
         assertEquals(50, list.pageSize)
+    }
+
+    /**
+     * `source` is NOT NULL in the schema and `source_url` is required by the
+     * contract, so this never happens today. It is here because the failure it
+     * would cause is out of proportion to the field: a non-null Kotlin type
+     * makes the whole card unparseable, which takes down the card sheet, the
+     * booster reveal and the showcase over a link. The screen hides the action
+     * instead — see `postLink`.
+     */
+    @Test
+    fun `a card whose source_url is null still parses`() {
+        val card = json.decodeFromString<HamsterDto>(
+            hamster.replace(""""https://www.instagram.com/p/C0j4nQ-rx4e/"""", "null"),
+        )
+        assertNull(card.sourceUrl)
+        assertEquals("Hamster IG d0baa5", card.name)
+        assertEquals("@almarts27", card.artist)
     }
 
     @Test

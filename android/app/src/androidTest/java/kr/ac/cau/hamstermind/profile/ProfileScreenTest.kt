@@ -33,6 +33,7 @@ class ProfileScreenTest {
     private var settings = 0
     private var retries = 0
     private var viewPlayer = 0
+    private var about = 0
     private var openedCard: String? = null
 
     private fun card(i: Int, rarity: Rarity = Rarity.COMMON) = HamsterDto(
@@ -80,6 +81,7 @@ class ProfileScreenTest {
                     onOpenSettings = { settings++ },
                     onOpenCard = { openedCard = it },
                     onViewPlayer = { viewPlayer++ },
+                    onOpenAbout = { about++ },
                     onRetry = { retries++ },
                 )
             }
@@ -271,5 +273,21 @@ class ProfileScreenTest {
         compose.onNodeWithTag(ProfileTags.VIEW_PLAYER).performClick()
 
         assertEquals(1, viewPlayer)
+    }
+
+    /**
+     * #58 wants the credits within two taps of the profile. This is the first
+     * of them, and the assertion is the whole criterion: the entry exists, it
+     * is reachable from this screen, and nothing else had to be opened first.
+     */
+    @Test
+    fun theCreditsAreOneTapFromTheProfile() {
+        show(content())
+
+        compose.onNodeWithTag(ProfileTags.CONTENT)
+            .performScrollToNode(hasTestTag(ProfileTags.ABOUT))
+        compose.onNodeWithTag(ProfileTags.ABOUT).performClick()
+
+        assertEquals(1, about)
     }
 }

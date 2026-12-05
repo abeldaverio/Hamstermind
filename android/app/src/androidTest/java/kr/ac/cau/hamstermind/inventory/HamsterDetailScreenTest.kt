@@ -128,6 +128,27 @@ class HamsterDetailScreenTest {
         assertEquals("https://www.instagram.com/p/C9xYz/", openedUrl)
     }
 
+    /**
+     * The card still has to be readable: #58 asks that a missing `source_url`
+     * hide the action, not that it take the sheet down with it. `source` is
+     * NOT NULL in the schema, so this is the client refusing to be the one
+     * that breaks if the dataset ever gains a card from elsewhere.
+     */
+    @Test
+    fun aCardWithNoSourceUrlHidesTheActionAndKeepsTheRest() {
+        show(loaded(hamster = card.copy(sourceUrl = null)))
+
+        compose.onNodeWithTag(DetailTags.OPEN_POST).assertDoesNotExist()
+        compose.onNodeWithTag(DetailTags.NAME).assertTextContains("Hamster IG fba15a")
+        compose.onNodeWithTag(DetailTags.ARTIST).assertTextContains("@almarts27", substring = true)
+    }
+
+    @Test
+    fun aSourceUrlThatIsNotALinkHidesTheActionToo() {
+        show(loaded(hamster = card.copy(sourceUrl = "   ")))
+        compose.onNodeWithTag(DetailTags.OPEN_POST).assertDoesNotExist()
+    }
+
     @Test
     fun aDeviceWithNoBrowserSaysSoInsteadOfDoingNothing() {
         show(loaded(), noBrowser = true)

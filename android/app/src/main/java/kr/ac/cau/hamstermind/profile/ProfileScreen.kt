@@ -52,6 +52,7 @@ object ProfileTags {
     const val SHOWCASE_EMPTY = "profile_showcase_empty"
     const val EDIT_SHOWCASE = "profile_edit_showcase"
     const val VIEW_PLAYER = "profile_view_player"
+    const val ABOUT = "profile_about"
     const val SETTINGS = "profile_settings"
     const val BACK = "profile_back"
     const val LOADING = "profile_loading"
@@ -66,6 +67,7 @@ fun ProfileRoute(
     onOpenSettings: () -> Unit,
     onOpenCard: (String) -> Unit,
     onViewPlayer: () -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -86,6 +88,7 @@ fun ProfileRoute(
         onOpenSettings = onOpenSettings,
         onOpenCard = onOpenCard,
         onViewPlayer = onViewPlayer,
+        onOpenAbout = onOpenAbout,
         onRetry = viewModel::retry,
         modifier = modifier,
     )
@@ -99,6 +102,7 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenCard: (String) -> Unit,
     onViewPlayer: () -> Unit,
+    onOpenAbout: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -142,6 +146,7 @@ fun ProfileScreen(
                 onEditShowcase = onEditShowcase,
                 onOpenCard = onOpenCard,
                 onViewPlayer = onViewPlayer,
+                onOpenAbout = onOpenAbout,
             )
         }
     }
@@ -153,6 +158,7 @@ private fun ProfileContent(
     onEditShowcase: () -> Unit,
     onOpenCard: (String) -> Unit,
     onViewPlayer: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -249,6 +255,16 @@ private fun ProfileContent(
         ) {
             Text(stringResource(R.string.profile_view_player))
         }
+
+        // One tap from the profile, which is the ceiling #58 sets, and last on
+        // the page rather than in the header: the credits must be easy to
+        // find, not in the way of the three things a player came here for.
+        TextButton(
+            onClick = onOpenAbout,
+            modifier = Modifier.fillMaxWidth().testTag(ProfileTags.ABOUT),
+        ) {
+            Text(stringResource(R.string.profile_about))
+        }
     }
 }
 
@@ -303,6 +319,7 @@ private fun ProfilePreview() {
             onOpenSettings = {},
             onOpenCard = {},
             onViewPlayer = {},
+            onOpenAbout = {},
             onRetry = {},
         )
     }

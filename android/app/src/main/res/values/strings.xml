@@ -94,6 +94,19 @@
     <string name="profile_showcase_empty">No card on display yet \u2014 pick nine favourites.</string>
     <string name="profile_error">Could not load your profile.</string>
     <string name="profile_view_player">View a player\'s showcase</string>
+    <string name="profile_about">About &amp; credits</string>
+
+    <!-- About / credits (#58).
+         The handle is escaped as \@: a resource value that starts with an
+         unescaped @ is read as a reference to another resource. -->
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_artist_heading">The art</string>
+    <string name="about_artist">Every hamster in this game is a meme drawn and posted by \@almarts27 on Instagram. The pictures, the names and the captions are their work \u2014 this app only collects them, and every card links back to the post it came from.</string>
+    <string name="about_instagram">Open \@almarts27 on Instagram</string>
+    <string name="about_course_heading">The project</string>
+    <string name="about_course">A student project written for the ADMD course at Chung-Ang University, Seoul.</string>
+    <string name="about_non_commercial">No commercial use: nothing here is sold, there is no advertising and no in-app purchase, and the app is not published on any store. It exists for the course and for its grading.</string>
 
     <!-- Another player's public showcase (#57) -->
     <string name="public_profile_title">A player\'s showcase</string>
@@ -125,7 +138,9 @@
     <string name="detail_owned_copies" tools:ignore="PluralsCandidate">Owned \u00d7%1$d</string>
     <string name="detail_owned_since" tools:ignore="PluralsCandidate">Owned \u00d7%1$d \u00b7 first obtained %2$s</string>
     <string name="detail_view_original">View the original post</string>
-    <string name="detail_no_browser">No app on this device can open links.</string>
+    <!-- Shared by the card sheet (#49) and the credits screen (#58): both hand
+         a link to the system, and a bare emulator has nothing to take it. -->
+    <string name="error_no_browser">No app on this device can open links.</string>
     <string name="detail_not_found">This card does not exist.</string>
 
     <!-- Shared by Register and Login -->
