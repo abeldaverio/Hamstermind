@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The booster pack on the home screen (#63): a foil pack, crimped at both
+     ends, with the hamster of the launcher icon as its emblem. Generated from
+     the icon's own geometry so the two stay the same character.
+     Colours are the theme's (caramel, cocoa, the legendary gold): a drawable
+     cannot read the Compose theme, so they are repeated here as artwork. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="200dp"
+    android:height="280dp"
+    android:viewportWidth="200"
+    android:viewportHeight="280">
+    <!-- foil body -->
+    <path android:pathData="M20,22 L25,12 L30,22 L35,12 L40,22 L45,12 L50,22 L55,12 L60,22 L65,12 L70,22 L75,12 L80,22 L85,12 L90,22 L95,12 L100,22 L105,12 L110,22 L115,12 L120,22 L125,12 L130,22 L135,12 L140,22 L145,12 L150,22 L155,12 L160,22 L165,12 L170,22 L175,12 L180,22 L180,258 L175,268 L170,258 L165,268 L160,258 L155,268 L150,258 L145,268 L140,258 L135,268 L130,258 L125,268 L120,258 L115,268 L110,258 L105,268 L100,258 L95,268 L90,258 L85,268 L80,258 L75,268 L70,258 L65,268 L60,258 L55,268 L50,258 L45,268 L40,258 L35,268 L30,258 L25,268 L20,258 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="22" android:endX="0" android:endY="258">
+                <item android:offset="0" android:color="#FFB8732A" />
+                <item android:offset="1" android:color="#FF5A3418" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- crimped gold ends, with their ridges -->
+    <path android:pathData="M20,22 L25,12 L30,22 L35,12 L40,22 L45,12 L50,22 L55,12 L60,22 L65,12 L70,22 L75,12 L80,22 L85,12 L90,22 L95,12 L100,22 L105,12 L110,22 L115,12 L120,22 L125,12 L130,22 L135,12 L140,22 L145,12 L150,22 L155,12 L160,22 L165,12 L170,22 L175,12 L180,22 L180,48 L20,48 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="12" android:endX="0" android:endY="48">
+                <item android:offset="0" android:color="#FFFFD54F" />
+                <item android:offset="1" android:color="#FFC98F04" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M20,232 L180,232 L180,258 L175,268 L170,258 L165,268 L160,258 L155,268 L150,258 L145,268 L140,258 L135,268 L130,258 L125,268 L120,258 L115,268 L110,258 L105,268 L100,258 L95,268 L90,258 L85,268 L80,258 L75,268 L70,258 L65,268 L60,258 L55,268 L50,258 L45,268 L40,258 L35,268 L30,258 L25,268 L20,258 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="232" android:endX="0" android:endY="268">
+                <item android:offset="0" android:color="#FFC98F04" />
+                <item android:offset="1" android:color="#FFFFD54F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#33000000" android:pathData="M26,24 h1.2 v22 h-1.2 z M26,234 h1.2 v22 h-1.2 z M34,24 h1.2 v22 h-1.2 z M34,234 h1.2 v22 h-1.2 z M42,24 h1.2 v22 h-1.2 z M42,234 h1.2 v22 h-1.2 z M50,24 h1.2 v22 h-1.2 z M50,234 h1.2 v22 h-1.2 z M58,24 h1.2 v22 h-1.2 z M58,234 h1.2 v22 h-1.2 z M66,24 h1.2 v22 h-1.2 z M66,234 h1.2 v22 h-1.2 z M74,24 h1.2 v22 h-1.2 z M74,234 h1.2 v22 h-1.2 z M82,24 h1.2 v22 h-1.2 z M82,234 h1.2 v22 h-1.2 z M90,24 h1.2 v22 h-1.2 z M90,234 h1.2 v22 h-1.2 z M98,24 h1.2 v22 h-1.2 z M98,234 h1.2 v22 h-1.2 z M106,24 h1.2 v22 h-1.2 z M106,234 h1.2 v22 h-1.2 z M114,24 h1.2 v22 h-1.2 z M114,234 h1.2 v22 h-1.2 z M122,24 h1.2 v22 h-1.2 z M122,234 h1.2 v22 h-1.2 z M130,24 h1.2 v22 h-1.2 z M130,234 h1.2 v22 h-1.2 z M138,24 h1.2 v22 h-1.2 z M138,234 h1.2 v22 h-1.2 z M146,24 h1.2 v22 h-1.2 z M146,234 h1.2 v22 h-1.2 z M154,24 h1.2 v22 h-1.2 z M154,234 h1.2 v22 h-1.2 z M162,24 h1.2 v22 h-1.2 z M162,234 h1.2 v22 h-1.2 z M170,24 h1.2 v22 h-1.2 z M170,234 h1.2 v22 h-1.2 z M178,24 h1.2 v22 h-1.2 z M178,234 h1.2 v22 h-1.2 z " />
+    <!-- foil shine -->
+    <path android:fillColor="#22FFFFFF" android:pathData="M20,70 L70,48 L105,48 L20,120 Z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M180,180 L130,232 L112,232 L180,155 Z" />
+    <!-- emblem: gold ring, cream disc -->
+    <path android:fillColor="#FFF2B705"
+        android:pathData="M100,142 m-62,0 a62,62 0 1 0 124,0 a62,62 0 1 0 -124,0 z" />
+    <path android:fillColor="#FFFFF3E0"
+        android:pathData="M100,142 m-55,0 a55,55 0 1 0 110,0 a55,55 0 1 0 -110,0 z" />
+    <path android:fillColor="#FFC98B4F"
+        android:pathData="M73,111 m-15,0 a15,15 0 1 0 30,0 a15,15 0 1 0 -30,0 z" />
+    <path android:fillColor="#FFF4B9A6"
+        android:pathData="M73,111 m-7.5,0 a7.5,7.5 0 1 0 15,0 a7.5,7.5 0 1 0 -15,0 z" />
+    <path android:fillColor="#FFC98B4F"
+        android:pathData="M127,111 m-15,0 a15,15 0 1 0 30,0 a15,15 0 1 0 -30,0 z" />
+    <path android:fillColor="#FFF4B9A6"
+        android:pathData="M127,111 m-7.5,0 a7.5,7.5 0 1 0 15,0 a7.5,7.5 0 1 0 -15,0 z" />
+    <path android:fillColor="#FFD9A066"
+        android:pathData="M100,147 m-42,0 a42,36 0 1 0 84,0 a42,36 0 1 0 -84,0 z" />
+    <path android:fillColor="#FFFFF3E0"
+        android:pathData="M100,162 m-24,0 a24,15 0 1 0 48,0 a24,15 0 1 0 -48,0 z" />
+    <path android:fillColor="#FFF4B9A6"
+        android:pathData="M71.5,159 m-8.4,0 a8.4,8.4 0 1 0 16.8,0 a8.4,8.4 0 1 0 -16.8,0 z" />
+    <path android:fillColor="#FFF4B9A6"
+        android:pathData="M128.5,159 m-8.4,0 a8.4,8.4 0 1 0 16.8,0 a8.4,8.4 0 1 0 -16.8,0 z" />
+    <path android:fillColor="#FF2B1D00"
+        android:pathData="M83.5,138 m-6,0 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0 z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M81.7,136.2 m-2.1,0 a2.1,2.1 0 1 0 4.2,0 a2.1,2.1 0 1 0 -4.2,0 z" />
+    <path android:fillColor="#FF2B1D00"
+        android:pathData="M116.5,138 m-6,0 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0 z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M114.7,136.2 m-2.1,0 a2.1,2.1 0 1 0 4.2,0 a2.1,2.1 0 1 0 -4.2,0 z" />
+    <path android:fillColor="#FFD9534F"
+        android:pathData="M95.5,154.5 L104.5,154.5 L100,160.5 Z" />
+    <path android:fillColor="#FFFFE082"
+        android:pathData="M42,53 L44.52,59.48 L51,62 L44.52,64.52 L42,71 L39.48,64.52 L33,62 L39.48,59.48 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M160,66 L161.68,70.32 L166,72 L161.68,73.68 L160,78 L158.32,73.68 L154,72 L158.32,70.32 Z" />
+    <path android:fillColor="#FFFFE082"
+        android:pathData="M155,214 L157.24,219.76 L163,222 L157.24,224.24 L155,230 L152.76,224.24 L147,222 L152.76,219.76 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M46,209 L47.4,212.6 L51,214 L47.4,215.4 L46,219 L44.6,215.4 L41,214 L44.6,212.6 Z" />
+</vector>

@@ -42,7 +42,7 @@ import kr.ac.cau.hamstermind.net.dto.PackOpeningDto
  * - the phone's clock is never read: changing the time or the timezone, or a
  *   network time resync, cannot move the countdown (currentTimeMillis would).
  *
- * At 0 the credit is NOT incremented here: the cap at 10 and the accrual are
+ * At 0 the credit is NOT incremented here: the cap and the accrual are
  * server rules. The screen asks GET /me again and shows what it answers.
  *
  * The tick lives in [viewModelScope], started by [onStart] and stopped by
@@ -57,6 +57,21 @@ import kr.ac.cau.hamstermind.net.dto.PackOpeningDto
  */
 internal fun IOException.requestNeverLeft(): Boolean =
     this is ConnectException || this is UnknownHostException || this is NoRouteToHostException
+
+/**
+ * The pack, its cards sorted from the most common to the rarest, so the reveal
+ * builds up to its best card instead of spending it first.
+ *
+ * Stable: two cards of the same rarity keep the server's order (it is the
+ * order they were drawn in). Sorted here, once, when the opening arrives,
+ * rather than in the screen: the reveal and the summary then show the same
+ * order, and `revealed` (an index into the list) means the same thing to both.
+ *
+ * `ordinal` is the rank because [Rarity] is declared common-first; that is
+ * the client enum, not the Postgres one, which is declared legendary-first.
+ */
+internal fun PackOpeningDto.inRevealOrder(): PackOpeningDto =
+    copy(cards = cards.sortedBy { it.hamster.rarity.ordinal })
 
 class BoosterViewModel(
     private val loadMe: suspend () -> ApiResult<MeDto>,
@@ -125,7 +140,7 @@ class BoosterViewModel(
                     // point; the reveal that follows is purely cosmetic and
                     // nothing waits for it to finish.
                     _state.update {
-                        it.copy(opening = false, opened = result.data, revealed = 0, showSummary = false)
+                        it.copy(opening = false, opened = result.data.inRevealOrder(), revealed = 0, showSummary = false)
                     }
                 }
                 is ApiResult.ApiError -> {

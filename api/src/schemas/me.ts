@@ -9,7 +9,7 @@ export const MeSchema = z
     email: z.email(),
     pack_credit: z.number().int(),
     next_pack_in_seconds: z.number().int().openapi({
-      description: 'Seconds until the next credit. 0 when the 10-credit cap is reached.',
+      description: 'Seconds until the next credit. 0 when the 5-credit cap is reached.',
     }),
     showcase_title: z.string().max(128).nullable(),
     completion: CompletionSchema,

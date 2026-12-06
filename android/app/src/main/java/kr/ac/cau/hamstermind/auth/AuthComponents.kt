@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import kr.ac.cau.hamstermind.R
+import kr.ac.cau.hamstermind.ui.components.networkErrorMessage
 
 // The pieces Register and Login share. Kept here so the two screens cannot
 // drift apart in how they show an error, a password or a pending call.
@@ -174,7 +175,7 @@ internal fun FormErrorBlock(error: FormError, onRetry: () -> Unit, retryEnabled:
         Text(
             text = when (error) {
                 FormError.InvalidCredentials -> stringResource(R.string.error_invalid_credentials)
-                FormError.ServerUnreachable -> stringResource(R.string.error_server_unreachable)
+                FormError.ServerUnreachable -> networkErrorMessage()
                 FormError.ServerRejected -> stringResource(R.string.error_server_rejected)
                 is FormError.Unexpected -> stringResource(R.string.error_unexpected, error.httpStatus)
             },

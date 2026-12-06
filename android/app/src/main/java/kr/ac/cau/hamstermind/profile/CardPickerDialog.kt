@@ -33,6 +33,7 @@ import kr.ac.cau.hamstermind.booster.HamsterCard
 import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
+import kr.ac.cau.hamstermind.ui.theme.RarityDot
 
 object PickerTags {
     const val DIALOG = "picker_dialog"
@@ -116,6 +117,7 @@ fun CardPickerDialog(
                             selected = state.pickerFilters.rarity == rarity,
                             onClick = { onRarity(rarity) },
                             label = { Text(stringResource(rarityStyle(rarity).label)) },
+                            leadingIcon = { RarityDot(rarity) },
                             modifier = Modifier.testTag(PickerTags.rarityChip(rarity)),
                         )
                     }

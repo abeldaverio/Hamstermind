@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder launcher icon, replaced in #63. -->
+<!-- Adaptive icon, back layer (#63): the cocoa of the app's palette, so the
+     gold card in front stands out the way a legendary does in the reveal.
+     Full bleed: the launcher crops this layer to its own mask shape. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#7D5236" />
+    <solid android:color="#6B4226" />
 </shape>

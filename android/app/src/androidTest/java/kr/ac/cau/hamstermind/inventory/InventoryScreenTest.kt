@@ -105,7 +105,9 @@ class InventoryScreenTest {
         show(InventoryUiState(collection = CollectionPane(loaded = true, error = InventoryError.ServerUnreachable)))
 
         compose.onNodeWithTag(InventoryTags.ERROR).assertIsDisplayed()
-        compose.onNodeWithText("Server unreachable. Check your connection.").assertIsDisplayed()
+        // The emulator is online, so this is the server-side message, naming
+        // the address it tried — not "check your connection" (#64).
+        compose.onNodeWithText("Server unreachable at 10.0.2.2:3000", substring = true).assertIsDisplayed()
         compose.onNodeWithTag(InventoryTags.RETRY).performClick()
         assertEquals(1, retries)
     }

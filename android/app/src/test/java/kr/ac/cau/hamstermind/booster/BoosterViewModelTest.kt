@@ -109,8 +109,8 @@ class BoosterViewModelTest {
     }
 
     @Test
-    fun `10 credits is full, with no countdown and no polling`() = runTest(dispatcher) {
-        val server = FakeServer(credit = 10, nextInSeconds = 0)
+    fun `a stock at the cap is full, with no countdown and no polling`() = runTest(dispatcher) {
+        val server = FakeServer(credit = PACK_CREDIT_CAP, nextInSeconds = 0)
         val vm = started(server)
         assertEquals(Stock.FULL, vm.state.value.stock)
         assertNull(vm.state.value.secondsLeft)
@@ -385,5 +385,31 @@ class BoosterViewModelTest {
         assertEquals("0:05", formatCountdown(5))
         assertEquals("10:00", formatCountdown(600))
         assertEquals("1:06:40", formatCountdown(4000))
+    }
+
+    @Test
+    fun `the reveal goes from the most common card to the rarest, keeping the draw order within a rarity`() {
+        fun card(id: String, rarity: Rarity) = PackCardDto(
+            HamsterDto(id, id, "", "@almarts27", "", "", rarity, null, emptyList()),
+            wasNew = false,
+        )
+        val drawn = PackOpeningDto(
+            packOpeningId = "p",
+            openedAt = "2026-12-06T00:00:00Z",
+            cards = listOf(
+                card("legendary", Rarity.LEGENDARY),
+                card("common-a", Rarity.COMMON),
+                card("ultra", Rarity.ULTRA_RARE),
+                card("rare", Rarity.RARE),
+                card("common-b", Rarity.COMMON),
+            ),
+            packCreditLeft = 0,
+            nextPackInSeconds = 0,
+        )
+
+        assertEquals(
+            listOf("common-a", "common-b", "rare", "ultra", "legendary"),
+            drawn.inRevealOrder().cards.map { it.hamster.id },
+        )
     }
 }

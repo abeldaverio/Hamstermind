@@ -16,21 +16,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
+import kr.ac.cau.hamstermind.ui.components.CardImage
+import kr.ac.cau.hamstermind.ui.theme.RarityBadge
+import kr.ac.cau.hamstermind.ui.theme.newBadgeColor
+import kr.ac.cau.hamstermind.ui.theme.onNewBadgeColor
 
 /**
  * Pixel size every card image is decoded at. Explicit, so Coil never decodes a
@@ -72,7 +71,6 @@ fun HamsterCard(
     badge: CardBadge? = null,
 ) {
     val visual = rarityStyle(hamster.rarity)
-    val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
 
     Card(
         modifier = modifier,
@@ -82,15 +80,11 @@ fun HamsterCard(
     ) {
         Column(Modifier.padding(if (compact) 6.dp else 12.dp)) {
             Box {
-                // A placeholder for the whole load, and on failure: never an
-                // empty frame where a card should be.
-                AsyncImage(
-                    model = cardImageRequest(LocalContext.current, hamster.imageUrl),
+                // A placeholder for the whole load, and a "picture missing"
+                // mark on failure: never an empty frame where a card should be.
+                CardImage(
+                    url = hamster.imageUrl,
                     contentDescription = hamster.name,
-                    placeholder = placeholder,
-                    error = placeholder,
-                    fallback = placeholder,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
@@ -106,12 +100,9 @@ fun HamsterCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            Text(
-                text = stringResource(visual.label),
-                style = MaterialTheme.typography.labelMedium,
-                color = visual.color,
-                fontWeight = FontWeight.Bold,
-            )
+            // A filled badge, not the label in the rarity's colour: gold text
+            // on a light card is unreadable (ui/theme/Color.kt).
+            RarityBadge(hamster.rarity, compact = compact, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -127,11 +118,11 @@ private fun Badge(badge: CardBadge, compact: Boolean, modifier: Modifier = Modif
         text = stringResource(if (new) R.string.badge_new else R.string.badge_duplicate),
         style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
-        color = if (new) Color.White else MaterialTheme.colorScheme.onSurface,
+        color = if (new) onNewBadgeColor else MaterialTheme.colorScheme.onSurface,
         modifier = modifier
             .testTag(if (new) CardTags.BADGE_NEW else CardTags.BADGE_DUPLICATE)
             .background(
-                if (new) Color(0xFFE53935) else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                if (new) newBadgeColor else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                 RoundedCornerShape(50),
             )
             .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 4.dp),

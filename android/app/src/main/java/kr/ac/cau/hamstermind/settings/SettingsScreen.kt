@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +49,7 @@ import kr.ac.cau.hamstermind.auth.PasswordField
 import kr.ac.cau.hamstermind.auth.SubmitButton
 import kr.ac.cau.hamstermind.auth.message
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
+import kr.ac.cau.hamstermind.ui.components.ScreenHeader
 
 object SettingsTags {
     const val BACK = "settings_back"
@@ -128,35 +128,35 @@ data class SettingsActions(
 
 @Composable
 fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = actions.onBack, modifier = Modifier.testTag(SettingsTags.BACK)) {
-                Text(stringResource(R.string.action_back))
-            }
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
-        }
-
-        when {
-            state.loadError != null ->
-                FormErrorBlock(state.loadError, onRetry = actions.onRetryLoad, retryEnabled = true)
-            state.loading ->
-                Box(Modifier.fillMaxWidth().padding(48.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
-            else -> {
-                ProfileBlock(state, actions)
-                HorizontalDivider()
-                PasswordBlock(state.password, actions)
-                // Set apart from the rest, and the only thing in the error
-                // colour: the one action in the app that cannot be undone.
-                Spacer(Modifier.height(24.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.error)
-                DangerZone(actions)
+    Column(modifier = modifier.fillMaxSize()) {
+        ScreenHeader(
+            title = stringResource(R.string.settings_title),
+            onBack = actions.onBack,
+            backTag = SettingsTags.BACK,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when {
+                state.loadError != null ->
+                    FormErrorBlock(state.loadError, onRetry = actions.onRetryLoad, retryEnabled = true)
+                state.loading ->
+                    Box(Modifier.fillMaxWidth().padding(48.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+                else -> {
+                    ProfileBlock(state, actions)
+                    HorizontalDivider()
+                    PasswordBlock(state.password, actions)
+                    // Set apart from the rest, and the only thing in the error
+                    // colour: the one action in the app that cannot be undone.
+                    Spacer(Modifier.height(24.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.error)
+                    DangerZone(actions)
+                }
             }
         }
     }

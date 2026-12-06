@@ -26,6 +26,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.test.onRoot
 
 /**
  * The reveal with a fake server and a MANUAL Compose clock: the auto-advance
@@ -71,23 +72,33 @@ class RevealScreenTest {
         compose.waitForIdle()
         viewModel.openPack()
         compose.mainClock.advanceTimeBy(100)
+        // Past the pack-opening intro: these tests are about the cards.
+        // RevealIntroTest covers the intro itself.
+        compose.mainClock.advanceTimeBy(PACK_INTRO_MILLIS + 100L)
     }
 
     /**
      * Exactly the build-up and the flip of card [i], plus a frame: past the
      * flip, but before its dwell time ends and the reveal moves on by itself.
      */
-    private fun letTheFlipPlay(i: Int) = rarityStyle(rarities[i]).let {
+    /**
+     * The pack's card numbers in the order the reveal shows them: common to
+     * legendary, the two commons (cards 0 and 4) in draw order.
+     */
+    private val revealOrder = listOf(0, 4, 1, 2, 3)
+
+    /** Card [step] of the reveal, as an index into [rarities]. */
+    private fun letTheFlipPlay(step: Int) = rarityStyle(rarities[revealOrder[step]]).let {
         compose.mainClock.advanceTimeBy(it.suspenseMillis + it.flipMillis + 100L)
     }
 
     @Test
-    fun cardsAreRevealedOneByOneInApiOrder() {
+    fun cardsAreRevealedOneByOneFromCommonToLegendary() {
         compose.onNodeWithText("Tap to reveal").assertIsDisplayed()
         repeat(5) { i ->
             compose.onNodeWithTag(RevealTags.CARD, useUnmergedTree = true).performClick()
             letTheFlipPlay(i)
-            compose.onNodeWithText("Card number $i").assertIsDisplayed()
+            compose.onNodeWithText("Card number ${revealOrder[i]}").assertIsDisplayed()
             assertEquals(i + 1, viewModel.state.value.revealed)
         }
         compose.onNodeWithTag(RevealTags.CARD, useUnmergedTree = true).performClick()
@@ -178,5 +189,59 @@ class RevealRestorationTest {
         // Immediately face up, no build-up or flip from the back.
         compose.mainClock.advanceTimeBy(16)
         compose.onNodeWithText("Restored card").assertIsDisplayed()
+    }
+}
+
+/** The pack tears open before the first card back (#63). */
+@RunWith(AndroidJUnit4::class)
+class RevealIntroTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val card = PackCardDto(HamsterDto("id", "Intro card", "", "@almarts27", "http://invalid.test/x.jpg", "", Rarity.COMMON, null, emptyList()), true)
+    private val pack = PackOpeningDto("p", "2026-12-02T00:00:00Z", List(5) { card }, 2, 412)
+    private var revealed = 0
+    private var skipped = false
+
+    private fun show() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            HamstermindTheme {
+                RevealScreen(pack, revealed = revealed, onNext = { revealed++ }, onSkip = { skipped = true })
+            }
+        }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun theIntroPlaysBeforeTheFirstCardBackAndRevealsNothing() {
+        show()
+        compose.onNodeWithTag(RevealTags.CARD, useUnmergedTree = true).assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(PACK_INTRO_MILLIS - 200L)
+        assertEquals(0, revealed)
+
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag(RevealTags.CARD, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Tap to reveal").assertIsDisplayed()
+        assertEquals(0, revealed)
+    }
+
+    @Test
+    fun aTapDuringTheIntroOnlyCutsItShort() {
+        show()
+        compose.onNodeWithTag(RevealTags.SKIP).assertIsDisplayed()
+        compose.onRoot().performClick()
+        compose.mainClock.advanceTimeBy(100)
+        // The face-down card is there, and nothing was turned over.
+        compose.onNodeWithTag(RevealTags.CARD, useUnmergedTree = true).assertExists()
+        assertEquals(0, revealed)
+    }
+
+    @Test
+    fun skipWorksDuringTheIntro() {
+        show()
+        compose.onNodeWithTag(RevealTags.SKIP).performClick()
+        assertEquals(true, skipped)
     }
 }

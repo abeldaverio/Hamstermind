@@ -2,8 +2,12 @@ package kr.ac.cau.hamstermind.booster
 
 import kr.ac.cau.hamstermind.net.dto.PackOpeningDto
 
-/** The server's cap on stored credits (api/src/packs/accrual.ts, PACK_CREDIT_CAP). */
-const val PACK_CREDIT_CAP = 10
+/**
+ * The server's cap on stored credits (api/src/packs/accrual.ts, PACK_CREDIT_CAP).
+ * A copy for display only ("Stock full (5)", no countdown when full): the
+ * server enforces it. Change both together.
+ */
+const val PACK_CREDIT_CAP = 5
 
 /**
  * The booster screen. A data class rather than one sealed state per case: the

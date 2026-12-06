@@ -32,5 +32,12 @@ sealed interface ProfileUiState {
         val hasShowcase: Boolean get() = slots.isNotEmpty()
     }
 
+    /** The server answered with an error. */
     data object Error : ProfileUiState
+
+    /**
+     * No answer at all (no network, server stopped, timeout): told apart from
+     * [Error] so the screen can say which side to look at (#64).
+     */
+    data object Unreachable : ProfileUiState
 }

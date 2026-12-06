@@ -14,7 +14,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
@@ -33,6 +32,34 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
+import kr.ac.cau.hamstermind.ui.components.networkErrorMessage
+import kr.ac.cau.hamstermind.ui.components.ScreenHeader
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import kr.ac.cau.hamstermind.net.dto.Rarity
+import kr.ac.cau.hamstermind.ui.theme.newBadgeColor
+import kr.ac.cau.hamstermind.ui.theme.onNewBadgeColor
+import kr.ac.cau.hamstermind.ui.theme.rarityColor
 
 object BoosterTags {
     const val STOCK = "booster_stock"
@@ -112,104 +139,112 @@ fun BoosterScreen(
         return
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f),
-            )
+    Column(modifier = modifier.fillMaxSize()) {
+        // The same bar as every other screen, with no Back: this is the root.
+        ScreenHeader(title = stringResource(R.string.app_name), onBack = null) {
             TextButton(onClick = onOpenSettings, modifier = Modifier.testTag(BoosterTags.SETTINGS)) {
                 Text(stringResource(R.string.action_settings))
             }
             TextButton(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
         }
-        state.pseudo?.let {
-            Text(
-                stringResource(R.string.booster_signed_in_as, it),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag(BoosterTags.PSEUDO),
-            )
-        }
-
-        state.error?.let { ErrorLine(it, onRetry) }
-
-        StockPanel(state, onOpen)
-
-        // The inventory (#47) hangs off the home screen rather than the header
-        // row: it is a destination, not a utility like Settings and Log out,
-        // and a third TextButton up there squeezes the title on a 360 dp
-        // phone. It moves under the profile when #55 exists.
-        OutlinedButton(
-            onClick = onOpenInventory,
-            modifier = Modifier.fillMaxWidth().testTag(BoosterTags.INVENTORY),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.action_inventory))
-        }
+            state.pseudo?.let {
+                Text(
+                    stringResource(R.string.booster_signed_in_as, it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().testTag(BoosterTags.PSEUDO),
+                )
+            }
 
-        OutlinedButton(
-            onClick = onOpenProfile,
-            modifier = Modifier.fillMaxWidth().testTag(BoosterTags.PROFILE),
-        ) {
-            Text(stringResource(R.string.action_profile))
+            state.error?.let { ErrorLine(it, onRetry) }
+
+            StockPanel(state, onOpen)
+
+            // The two destinations, side by side under the pack: they are
+            // places to go, not utilities like Settings and Log out, and as
+            // tiles they read as part of the game rather than as a form.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DestinationTile(
+                    title = R.string.action_inventory,
+                    hint = R.string.home_inventory_hint,
+                    onClick = onOpenInventory,
+                    modifier = Modifier.weight(1f).testTag(BoosterTags.INVENTORY),
+                ) { RarityFan() }
+                DestinationTile(
+                    title = R.string.action_profile,
+                    hint = R.string.home_profile_hint,
+                    onClick = onOpenProfile,
+                    modifier = Modifier.weight(1f).testTag(BoosterTags.PROFILE),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_hamster_head),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+            }
         }
     }
 }
 
+/** How tall the pack is drawn. The spinner reserves the same height, so nothing jumps when GET /me answers. */
+private val PACK_HEIGHT = 250.dp
+
 @Composable
 private fun StockPanel(state: BoosterUiState, onOpen: () -> Unit) {
     if (state.stock == Stock.LOADING) {
-        Box(Modifier.fillMaxWidth().padding(48.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+        Box(Modifier.fillMaxWidth().height(PACK_HEIGHT), Alignment.Center) { CircularProgressIndicator() }
         return
     }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            // The headline answers "how many do I have"...
-            Text(
-                text = when (state.stock) {
-                    Stock.FULL -> stringResource(R.string.booster_stock_full, PACK_CREDIT_CAP)
-                    Stock.EMPTY -> stringResource(R.string.booster_none)
-                    else -> pluralStringResource(R.plurals.booster_count, state.credit, state.credit)
-                },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.testTag(BoosterTags.STOCK),
-            )
+    BoosterPack(credit = state.credit, canOpen = state.canOpen, onOpen = onOpen)
 
-            // ...and this one "how long until the next one". Hidden when full:
-            // the server stops accruing at the cap. Larger when the stock is
-            // empty, since then it is the only thing that matters.
-            if (state.stock != Stock.FULL) {
-                val countdown = when {
-                    state.awaitingServer || state.secondsLeft == 0L -> stringResource(R.string.booster_arriving)
-                    state.secondsLeft != null ->
-                        stringResource(R.string.booster_next_in, formatCountdown(state.secondsLeft))
-                    else -> null
-                }
-                countdown?.let {
-                    Text(
-                        text = it,
-                        style = if (state.stock == Stock.EMPTY) {
-                            MaterialTheme.typography.titleLarge
-                        } else {
-                            MaterialTheme.typography.bodyLarge
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag(BoosterTags.COUNTDOWN),
-                    )
-                }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        // The headline answers "how many do I have"...
+        Text(
+            text = when (state.stock) {
+                Stock.FULL -> stringResource(R.string.booster_stock_full, PACK_CREDIT_CAP)
+                Stock.EMPTY -> stringResource(R.string.booster_none)
+                else -> pluralStringResource(R.plurals.booster_count, state.credit, state.credit)
+            },
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.testTag(BoosterTags.STOCK),
+        )
+
+        // ...and this one "how long until the next one". Hidden when full:
+        // the server stops accruing at the cap. Larger when the stock is
+        // empty, since then it is the only thing that matters.
+        if (state.stock != Stock.FULL) {
+            val countdown = when {
+                state.awaitingServer || state.secondsLeft == 0L -> stringResource(R.string.booster_arriving)
+                state.secondsLeft != null ->
+                    stringResource(R.string.booster_next_in, formatCountdown(state.secondsLeft))
+                else -> null
+            }
+            countdown?.let {
+                Text(
+                    text = it,
+                    style = if (state.stock == Stock.EMPTY) {
+                        MaterialTheme.typography.titleLarge
+                    } else {
+                        MaterialTheme.typography.bodyLarge
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(BoosterTags.COUNTDOWN),
+                )
             }
         }
     }
@@ -217,12 +252,116 @@ private fun StockPanel(state: BoosterUiState, onOpen: () -> Unit) {
     Button(
         onClick = onOpen,
         enabled = state.canOpen,
-        modifier = Modifier.fillMaxWidth().testTag(BoosterTags.OPEN),
+        modifier = Modifier.fillMaxWidth().height(52.dp).testTag(BoosterTags.OPEN),
     ) {
         if (state.opening) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
-            Text(stringResource(R.string.booster_open))
+            Text(stringResource(R.string.booster_open), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/**
+ * The pack itself, the hero of the home screen (#63). It floats while there
+ * is something to open, and is greyed out and still when there is not — so
+ * "can I open one?" is answered before any text is read.
+ *
+ * Tapping it opens a booster, exactly like the button: same `onOpen`, same
+ * `canOpen` guard, so it adds no second way to send two openings. No content
+ * description: the button under it says the same thing in words.
+ */
+@Composable
+private fun BoosterPack(credit: Int, canOpen: Boolean, onOpen: () -> Unit) {
+    val active = credit > 0
+    val bob by rememberInfiniteTransition(label = "pack").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1_800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "packBob",
+    )
+    val greyscale = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+
+    Box(Modifier.height(PACK_HEIGHT), contentAlignment = Alignment.TopEnd) {
+        Image(
+            painter = painterResource(R.drawable.ic_booster_pack),
+            contentDescription = null,
+            colorFilter = if (active) null else greyscale,
+            modifier = Modifier
+                .padding(top = 12.dp, end = 12.dp)
+                .fillMaxHeight()
+                .aspectRatio(PACK_RATIO)
+                .graphicsLayer {
+                    if (active) {
+                        translationY = -6.dp.toPx() * bob
+                        rotationZ = -2f + 4f * bob
+                    } else {
+                        alpha = 0.55f
+                    }
+                }
+                .clickable(
+                    enabled = canOpen,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onOpen,
+                ),
+        )
+        if (active) {
+            Text(
+                text = stringResource(R.string.booster_pack_count, credit),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = onNewBadgeColor,
+                modifier = Modifier
+                    .background(newBadgeColor, RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/** Width over height of `ic_booster_pack` (200 x 280). Shared with the opening intro of RevealScreen. */
+internal const val PACK_RATIO = 200f / 280f
+
+/** A place to go from the home screen: a small picture, a name, one line on what is there. */
+@Composable
+private fun DestinationTile(
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    picture: @Composable () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.height(36.dp), contentAlignment = Alignment.CenterStart) { picture() }
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Four tiny cards fanned out, one per rarity: the inventory tile's picture. */
+@Composable
+private fun RarityFan() {
+    Box {
+        Rarity.entries.forEachIndexed { i, rarity ->
+            Box(
+                Modifier
+                    .padding(start = (i * 14).dp)
+                    .graphicsLayer { rotationZ = -12f + 8f * i }
+                    .size(width = 20.dp, height = 28.dp)
+                    .background(rarityColor(rarity), RoundedCornerShape(4.dp))
+                    .border(1.5.dp, MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(4.dp)),
+            )
         }
     }
 }
@@ -232,7 +371,7 @@ private fun ErrorLine(error: BoosterError, onRetry: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = when (error) {
-                BoosterError.ServerUnreachable -> stringResource(R.string.error_server_unreachable)
+                BoosterError.ServerUnreachable -> networkErrorMessage()
                 BoosterError.MaybeOpened -> stringResource(R.string.booster_error_maybe_opened)
                 BoosterError.NoPackAvailable -> stringResource(R.string.booster_error_none)
                 is BoosterError.Unexpected -> stringResource(R.string.error_unexpected, error.httpStatus)
@@ -272,7 +411,7 @@ private fun AvailablePreview() = HamstermindTheme {
 @Preview(showBackground = true, name = "Full")
 @Composable
 private fun FullPreview() = HamstermindTheme {
-    BoosterScreen(BoosterUiState(loading = false, credit = 10), {}, {}, {}, {}, {}, {})
+    BoosterScreen(BoosterUiState(loading = false, credit = PACK_CREDIT_CAP), {}, {}, {}, {}, {}, {})
 }
 
 @Preview(showBackground = true, name = "Empty")

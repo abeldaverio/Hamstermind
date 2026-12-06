@@ -42,8 +42,8 @@ class BoosterScreenTest {
 
     @Test
     fun fullStockHidesTheCountdown() {
-        show(BoosterUiState(loading = false, credit = 10, secondsLeft = null))
-        compose.onNodeWithTag(BoosterTags.STOCK).assertTextEquals("Stock full (10)")
+        show(BoosterUiState(loading = false, credit = 5, secondsLeft = null))
+        compose.onNodeWithTag(BoosterTags.STOCK).assertTextEquals("Stock full (5)")
         compose.onNodeWithTag(BoosterTags.COUNTDOWN).assertDoesNotExist()
     }
 

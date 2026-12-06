@@ -28,6 +28,7 @@ import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.Rarity
+import kr.ac.cau.hamstermind.ui.theme.RarityDot
 
 object FilterTags {
     const val BAR = "inventory_filter_bar"
@@ -87,6 +88,7 @@ fun InventoryFilterBar(
                     // "this one was tapped".
                     onClick = { onSelectRarity(rarity) },
                     label = { Text(stringResource(style.label)) },
+                    leadingIcon = { RarityDot(rarity) },
                     modifier = Modifier.testTag(FilterTags.rarityChip(rarity)),
                 )
             }
