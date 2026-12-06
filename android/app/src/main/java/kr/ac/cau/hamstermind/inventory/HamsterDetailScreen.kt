@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,11 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,30 +23,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kr.ac.cau.hamstermind.R
-import kr.ac.cau.hamstermind.booster.cardImageRequest
-import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
 import kr.ac.cau.hamstermind.ui.openExternalLink
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
+import kr.ac.cau.hamstermind.ui.components.networkErrorMessage
+import kr.ac.cau.hamstermind.ui.components.CardImage
+import kr.ac.cau.hamstermind.ui.components.ErrorState
+import kr.ac.cau.hamstermind.ui.components.LoadingState
+import kr.ac.cau.hamstermind.ui.components.ScreenHeader
+import kr.ac.cau.hamstermind.ui.theme.RarityBadge
 
 /**
  * Height of the card image. Fixed rather than driven by the image's own
@@ -114,21 +112,14 @@ fun HamsterDetailScreen(
     noBrowser: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 8.dp, top = 16.dp),
-        ) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag(DetailTags.BACK)) {
-                Text(stringResource(R.string.action_back))
-            }
-        }
+        // The card's name is the page's own heading, under the picture: a
+        // title here would say it twice.
+        ScreenHeader(title = null, onBack = onBack, backTag = DetailTags.BACK)
 
         val hamster = state.hamster
         when {
             state.error != null -> DetailErrorPane(state.error, onRetry)
-            state.loading || hamster == null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(DetailTags.LOADING))
-            }
+            state.loading || hamster == null -> LoadingState(indicatorTag = DetailTags.LOADING)
             else -> CardBody(hamster, state.ownership, onOpenPost, noBrowser)
         }
     }
@@ -141,8 +132,6 @@ private fun CardBody(
     onOpenPost: (String) -> Unit,
     noBrowser: Boolean,
 ) {
-    val visual = rarityStyle(hamster.rarity)
-    val placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
 
     Column(
         modifier = Modifier
@@ -153,12 +142,9 @@ private fun CardBody(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(IMAGE_HEIGHT), Alignment.Center) {
-            AsyncImage(
-                model = cardImageRequest(LocalContext.current, hamster.imageUrl),
+            CardImage(
+                url = hamster.imageUrl,
                 contentDescription = hamster.name,
-                placeholder = placeholder,
-                error = placeholder,
-                fallback = placeholder,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().testTag(DetailTags.IMAGE),
             )
@@ -170,13 +156,7 @@ private fun CardBody(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.testTag(DetailTags.NAME),
         )
-        Text(
-            text = stringResource(visual.label),
-            style = MaterialTheme.typography.titleMedium,
-            color = visual.color,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.testTag(DetailTags.RARITY),
-        )
+        RarityBadge(hamster.rarity, modifier = Modifier.testTag(DetailTags.RARITY))
 
         // The attribution, in body type rather than a caption, directly under
         // the name: the whole game is one person's drawings, and 7.7 (#58)
@@ -295,29 +275,18 @@ internal fun formatObtained(iso: String): String? = try {
 
 @Composable
 private fun DetailErrorPane(error: DetailError, onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp).testTag(DetailTags.ERROR),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = when (error) {
-                DetailError.NotFound -> stringResource(R.string.detail_not_found)
-                DetailError.ServerUnreachable -> stringResource(R.string.error_server_unreachable)
-                is DetailError.Unexpected -> stringResource(R.string.error_unexpected, error.httpStatus)
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
+    ErrorState(
+        message = when (error) {
+            DetailError.NotFound -> stringResource(R.string.detail_not_found)
+            DetailError.ServerUnreachable -> networkErrorMessage()
+            is DetailError.Unexpected -> stringResource(R.string.error_unexpected, error.httpStatus)
+        },
         // A 404 is not going to become a 200 by asking again: the way out of
         // this one is Back, which is already in the bar above.
-        if (error != DetailError.NotFound) {
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onRetry, modifier = Modifier.testTag(DetailTags.RETRY)) {
-                Text(stringResource(R.string.action_retry))
-            }
-        }
-    }
+        onRetry = onRetry.takeIf { error != DetailError.NotFound },
+        retryTag = DetailTags.RETRY,
+        modifier = Modifier.testTag(DetailTags.ERROR),
+    )
 }
 
 private val previewCard = HamsterDto(

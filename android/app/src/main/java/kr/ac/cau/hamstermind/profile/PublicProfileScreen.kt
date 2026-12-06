@@ -17,10 +17,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -34,6 +32,8 @@ import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
+import kr.ac.cau.hamstermind.ui.components.ScreenHeader
+import kr.ac.cau.hamstermind.ui.components.networkErrorMessage
 
 object PublicProfileTags {
     const val SCREEN = "public_profile_screen"
@@ -109,18 +109,11 @@ fun PublicProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().testTag(PublicProfileTags.SCREEN)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 8.dp, end = 24.dp, top = 16.dp),
-        ) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag(PublicProfileTags.BACK)) {
-                Text(stringResource(R.string.action_back))
-            }
-            Text(
-                text = stringResource(R.string.public_profile_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
+        ScreenHeader(
+            title = stringResource(R.string.public_profile_title),
+            onBack = onBack,
+            backTag = PublicProfileTags.BACK,
+        )
 
         Column(
             modifier = Modifier
@@ -172,7 +165,12 @@ fun PublicProfileScreen(
                     Message(R.string.public_profile_invalid, PublicProfileTags.MESSAGE)
 
                 PublicProfileUiState.Unreachable -> {
-                    Message(R.string.public_profile_unreachable, PublicProfileTags.MESSAGE)
+                    Text(
+                        text = networkErrorMessage(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag(PublicProfileTags.MESSAGE),
+                    )
                     RetryButton(onRetry)
                 }
 

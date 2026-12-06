@@ -2,7 +2,6 @@ package kr.ac.cau.hamstermind.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -39,6 +36,10 @@ import kr.ac.cau.hamstermind.net.dto.ByRarityDto
 import kr.ac.cau.hamstermind.net.dto.CompletionDto
 import kr.ac.cau.hamstermind.net.dto.RarityProgressDto
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
+import kr.ac.cau.hamstermind.ui.components.ScreenHeader
+import kr.ac.cau.hamstermind.ui.components.ErrorState
+import kr.ac.cau.hamstermind.ui.components.LoadingState
+import kr.ac.cau.hamstermind.ui.components.networkErrorMessage
 
 object ProfileTags {
     const val SCREEN = "profile_screen"
@@ -107,39 +108,32 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().testTag(ProfileTags.SCREEN)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        ScreenHeader(
+            title = stringResource(R.string.profile_title),
+            onBack = onBack,
+            backTag = ProfileTags.BACK,
         ) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag(ProfileTags.BACK)) {
-                Text(stringResource(R.string.action_back))
-            }
-            Text(
-                text = stringResource(R.string.profile_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center,
-            )
             TextButton(onClick = onOpenSettings, modifier = Modifier.testTag(ProfileTags.SETTINGS)) {
                 Text(stringResource(R.string.action_settings))
             }
         }
 
         when (state) {
-            ProfileUiState.Loading -> Centered {
-                CircularProgressIndicator(Modifier.testTag(ProfileTags.LOADING))
-            }
+            ProfileUiState.Loading -> LoadingState(indicatorTag = ProfileTags.LOADING)
 
-            ProfileUiState.Error -> Centered {
-                Text(
-                    text = stringResource(R.string.profile_error),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.testTag(ProfileTags.ERROR),
-                )
-                Button(onClick = onRetry, modifier = Modifier.testTag(ProfileTags.RETRY)) {
-                    Text(stringResource(R.string.action_retry))
-                }
-            }
+            ProfileUiState.Error -> ErrorState(
+                message = stringResource(R.string.profile_error),
+                onRetry = onRetry,
+                retryTag = ProfileTags.RETRY,
+                modifier = Modifier.testTag(ProfileTags.ERROR),
+            )
+
+            ProfileUiState.Unreachable -> ErrorState(
+                message = networkErrorMessage(),
+                onRetry = onRetry,
+                retryTag = ProfileTags.RETRY,
+                modifier = Modifier.testTag(ProfileTags.ERROR),
+            )
 
             is ProfileUiState.Content -> ProfileContent(
                 content = state,
@@ -265,17 +259,6 @@ private fun ProfileContent(
         ) {
             Text(stringResource(R.string.profile_about))
         }
-    }
-}
-
-@Composable
-private fun Centered(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        content()
     }
 }
 

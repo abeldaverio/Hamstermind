@@ -22,6 +22,8 @@ import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.ByRarityDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
 import kr.ac.cau.hamstermind.net.dto.progressOf
+import androidx.compose.foundation.layout.Box
+import kr.ac.cau.hamstermind.ui.theme.RarityBadge
 
 object CompletionByRarityTags {
     const val LIST = "profile_by_rarity"
@@ -70,12 +72,9 @@ private fun RarityRow(rarity: Rarity, byRarity: ByRarityDto) {
             .testTag(CompletionByRarityTags.row(rarity))
             .semantics(mergeDescendants = true) {},
     ) {
-        Text(
-            text = stringResource(visual.label),
-            style = MaterialTheme.typography.labelLarge,
-            color = visual.color,
-            modifier = Modifier.width(88.dp),
-        )
+        // The shared badge, not the label in the rarity's colour: that is
+        // unreadable for common and legendary on a light background.
+        Box(Modifier.width(88.dp)) { RarityBadge(rarity, compact = true) }
         LinearProgressIndicator(
             progress = {
                 // Clamped: a total of zero can only come from a server that

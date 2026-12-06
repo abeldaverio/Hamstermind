@@ -9,7 +9,7 @@
  * showcase — straight into the database.
  *
  * WHY IT WRITES SQL AND NOT 45 CALLS TO `POST /me/packs/open`: the endpoint is
- * rate-limited by design (one credit per PACK_INTERVAL_MS, capped at 10), so
+ * rate-limited by design (one credit per PACK_INTERVAL_MS, capped at PACK_CREDIT_CAP), so
  * filling a collection through it would take hours and would depend on the
  * booster timer. The draw rules are not what this script demonstrates.
  *

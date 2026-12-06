@@ -59,7 +59,7 @@ class ProfileViewModel(
 
             val me = loadMe()
             if (me !is ApiResult.Success) {
-                _state.value = ProfileUiState.Error
+                _state.value = me.failureState()
                 return@launch
             }
             when (val profile = loadProfile(me.data.pseudo)) {
@@ -73,10 +73,13 @@ class ProfileViewModel(
                     slots = showcaseSlotsByPosition(profile.data.showcase.slots),
                     score = profile.data.showcase.score,
                 )
-                else -> _state.value = ProfileUiState.Error
+                else -> _state.value = profile.failureState()
             }
         }
     }
+
+    private fun ApiResult<*>.failureState(): ProfileUiState =
+        if (this is ApiResult.NetworkError) ProfileUiState.Unreachable else ProfileUiState.Error
 
     fun retry() {
         job?.cancel()

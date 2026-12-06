@@ -273,7 +273,7 @@ next_pack_in_seconds = 0 at the cap, else the remainder of the interval
 ```
 
 `PACK_INTERVAL_MS` is **30 000 in `.env.example`** — 30 seconds, so a demo does
-not stall. The cap is 10.
+not stall. The cap is 5 (`PACK_CREDIT_CAP`, `src/packs/accrual.ts`).
 
 **The anchor it hands back is the whole subtlety**, and it moves two different
 ways:
@@ -668,7 +668,7 @@ token is dead.
 account sees 0 % and an empty showcase, which is none of the work.
 
 It writes SQL rather than calling `POST /me/packs/open` 45 times: that endpoint
-is rate-limited by design, one credit per `PACK_INTERVAL_MS` capped at 10, so
+is rate-limited by design, one credit per `PACK_INTERVAL_MS` capped at 5, so
 filling a collection through it would take hours and depend on the timer. The
 draw rules are not what this script demonstrates.
 

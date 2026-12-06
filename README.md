@@ -334,7 +334,7 @@ loaded already: it gives one account a history, it does not replace
 
 To watch the booster timer during a demo, set `PACK_INTERVAL_MS=30000` in
 `api/.env` (30 s instead of the real 10 min) and restart the API. The credit
-cap stays at 10 whatever the interval.
+cap stays at 5 whatever the interval.
 
 ## Python tooling
 

@@ -3,7 +3,6 @@ package kr.ac.cau.hamstermind.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +32,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kr.ac.cau.hamstermind.R
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
+import kr.ac.cau.hamstermind.ui.components.networkErrorMessage
+import kr.ac.cau.hamstermind.ui.components.ScreenHeader
+import kr.ac.cau.hamstermind.ui.components.LoadingState
 
 object ShowcaseTags {
     const val TITLE_FIELD = "showcase_title"
@@ -122,20 +124,14 @@ fun ShowcaseEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 8.dp, end = 24.dp, top = 16.dp),
-        ) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag(ShowcaseTags.BACK)) {
-                Text(stringResource(R.string.action_back))
-            }
-            Text(stringResource(R.string.showcase_title_screen), style = MaterialTheme.typography.headlineSmall)
-        }
+        ScreenHeader(
+            title = stringResource(R.string.showcase_title_screen),
+            onBack = onBack,
+            backTag = ShowcaseTags.BACK,
+        )
 
         when {
-            state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator(Modifier.testTag(ShowcaseTags.LOADING))
-            }
+            state.loading -> LoadingState(indicatorTag = ShowcaseTags.LOADING)
 
             state.loadError != null -> LoadErrorPane(state.loadError, onRetryLoad)
 
@@ -259,7 +255,7 @@ private fun LoadErrorPane(error: EditorLoadError, onRetry: () -> Unit) {
     ) {
         Text(
             text = when (error) {
-                EditorLoadError.ServerUnreachable -> stringResource(R.string.error_server_unreachable)
+                EditorLoadError.ServerUnreachable -> networkErrorMessage()
                 is EditorLoadError.Unexpected -> stringResource(R.string.error_unexpected, error.httpStatus)
             },
             textAlign = TextAlign.Center,

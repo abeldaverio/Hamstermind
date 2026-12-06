@@ -20,7 +20,7 @@ describe('computeAccrual', () => {
   it('accrues one credit per whole interval', () => {
     expect(computeAccrual(1, ago(INTERVAL), NOW).pack_credit).toBe(2);
     expect(computeAccrual(1, ago(INTERVAL * 3), NOW).pack_credit).toBe(4);
-    expect(computeAccrual(0, ago(INTERVAL * 7), NOW).pack_credit).toBe(7);
+    expect(computeAccrual(0, ago(INTERVAL * 4), NOW).pack_credit).toBe(4);
   });
 
   it(`caps at ${PACK_CREDIT_CAP}, however long the account sat idle`, () => {
@@ -113,13 +113,13 @@ describe('accrue — the anchor it hands back', () => {
     // the next call recomputes `gained` over the whole week and refills the
     // stock instantly.
     const now = at(min(7 * 24 * 60));
-    const full = accrue(10, T, now, TEN_MIN);
+    const full = accrue(PACK_CREDIT_CAP, T, now, TEN_MIN);
     expect(full.pack_credit).toBe(PACK_CREDIT_CAP);
 
     // 5.3 persists that anchor, debits one credit, and a request one second
-    // later sees 9, not 10.
-    const afterOpening = accrue(9, full.last_accrual_at, new Date(now.getTime() + 1000), TEN_MIN);
-    expect(afterOpening.pack_credit).toBe(9);
+    // later sees one under the cap, not the cap again.
+    const afterOpening = accrue(PACK_CREDIT_CAP - 1, full.last_accrual_at, new Date(now.getTime() + 1000), TEN_MIN);
+    expect(afterOpening.pack_credit).toBe(PACK_CREDIT_CAP - 1);
     // A full interval minus the one second that has passed since the freeze:
     // the countdown restarts from the frozen anchor, not from the week away.
     expect(afterOpening.next_pack_in_seconds).toBe(599);
@@ -141,15 +141,15 @@ describe('accrue — the anchor it hands back', () => {
     expect(r.next_pack_in_seconds).toBe(25);
   });
 
-  it('caps at 10 even at the demo interval, where 10 min would earn 20', () => {
+  it(`caps at ${PACK_CREDIT_CAP} even at the demo interval, where 10 min would earn 20`, () => {
     // The reason this is worth its own case: at 600 000 ms the cap is reached
-    // after 100 minutes and nobody waits that long by accident, so a broken
-    // cap goes unnoticed. At 30 000 ms it is reached in 5 minutes, i.e. during
-    // the presentation. 10 minutes at 30 s is 20 intervals.
+    // after 50 minutes and nobody waits that long by accident, so a broken
+    // cap goes unnoticed. At 30 000 ms it is reached in 2.5 minutes, i.e.
+    // during the presentation. 10 minutes at 30 s is 20 intervals.
     const r = accrue(0, T, at(min(10)), 30_000);
     expect(r.pack_credit).toBe(PACK_CREDIT_CAP);
     expect(r.next_pack_in_seconds).toBe(0);
-    // At the cap the anchor freezes at now, so the 10 unearned intervals are
+    // At the cap the anchor freezes at now, so the unearned intervals are
     // not banked and cannot be collected later.
     expect(r.last_accrual_at.getTime()).toBe(at(min(10)).getTime());
   });

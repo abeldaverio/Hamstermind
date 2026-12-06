@@ -6,6 +6,11 @@
          mention the manifest. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- To tell "no network" from "server unreachable" when a call fails
+         (ui/components/NetworkMessage.kt, #64). A normal permission: granted
+         at install, never asked. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- android:name: HamstermindApp holds the single API client. -->
     <application
         android:name=".HamstermindApp"

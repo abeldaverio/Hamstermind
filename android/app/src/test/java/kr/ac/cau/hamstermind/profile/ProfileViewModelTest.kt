@@ -165,12 +165,13 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun aFailingMeGivesErrorAndNeverCallsThePublicProfile() = runTest(dispatcher) {
+    fun aFailingMeGivesUnreachableAndNeverCallsThePublicProfile() = runTest(dispatcher) {
         val vm = viewModel(meResult = { ApiResult.NetworkError(ConnectException("refused")) })
         vm.load()
         advanceUntilIdle()
 
-        assertEquals(ProfileUiState.Error, vm.state.value)
+        // No answer at all is not an API error: the screen says "unreachable" (#64).
+        assertEquals(ProfileUiState.Unreachable, vm.state.value)
         assertEquals(0, profileCalls)
     }
 
@@ -183,6 +184,16 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ProfileUiState.Error, vm.state.value)
+    }
+
+    @Test
+    fun anApiErrorOnMeIsAnErrorNotUnreachable() = runTest(dispatcher) {
+        val vm = viewModel(meResult = { ApiResult.ApiError(ApiErrorCode.INTERNAL_ERROR, "boom", 500) })
+        vm.load()
+        advanceUntilIdle()
+
+        assertEquals(ProfileUiState.Error, vm.state.value)
+        assertEquals(0, profileCalls)
     }
 
     /**
@@ -247,7 +258,7 @@ class ProfileViewModelTest {
         )
         vm.load()
         advanceUntilIdle()
-        assertEquals(ProfileUiState.Error, vm.state.value)
+        assertEquals(ProfileUiState.Unreachable, vm.state.value)
 
         fail = false
         vm.retry()

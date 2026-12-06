@@ -19,19 +19,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import kr.ac.cau.hamstermind.R
-import kr.ac.cau.hamstermind.booster.cardImageRequest
 import kr.ac.cau.hamstermind.booster.rarityStyle
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.ShowcaseSlotDto
+import kr.ac.cau.hamstermind.ui.components.CardImage
 
 object ShowcaseGridTags {
     fun slot(position: Int) = "showcase_slot_$position"
@@ -125,10 +122,9 @@ private fun ShowcaseCell(
                 modifier = Modifier.align(Alignment.Center),
             )
         } else {
-            AsyncImage(
-                model = cardImageRequest(LocalContext.current, hamster.imageUrl),
+            CardImage(
+                url = hamster.imageUrl,
                 contentDescription = hamster.name,
-                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
             onClear?.let { clear ->

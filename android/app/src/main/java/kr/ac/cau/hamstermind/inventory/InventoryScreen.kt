@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -18,7 +15,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,6 +50,11 @@ import kr.ac.cau.hamstermind.net.dto.CollectionSort
 import kr.ac.cau.hamstermind.net.dto.HamsterDto
 import kr.ac.cau.hamstermind.net.dto.Rarity
 import kr.ac.cau.hamstermind.ui.theme.HamstermindTheme
+import kr.ac.cau.hamstermind.ui.components.networkErrorMessage
+import kr.ac.cau.hamstermind.ui.components.EmptyState
+import kr.ac.cau.hamstermind.ui.components.ErrorState
+import kr.ac.cau.hamstermind.ui.components.LoadingState
+import kr.ac.cau.hamstermind.ui.components.ScreenHeader
 
 /**
  * Smallest a cell may be before the grid drops a column. 160 dp gives 2
@@ -156,13 +157,7 @@ fun InventoryScreen(
     val catalogueGrid = rememberLazyGridState()
 
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 8.dp, end = 24.dp, top = 16.dp),
-        ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
-            Text(stringResource(R.string.inventory_title), style = MaterialTheme.typography.headlineSmall)
-        }
+        ScreenHeader(title = stringResource(R.string.inventory_title), onBack = onBack)
 
         // Above the tabs: it describes the whole collection, not either pane.
         CompletionHeader(state.progress, Modifier.padding(top = 8.dp, bottom = 12.dp))
@@ -281,7 +276,10 @@ private fun CataloguePaneContent(
         pane.items.isEmpty() && pane.error != null -> FullScreenError(pane.error, onRetry)
         pane.items.isEmpty() && pane.loading -> FullScreenLoading()
         pane.isEmpty && filtered -> FilteredEmpty(onResetFilters)
-        pane.isEmpty -> CentredMessage(stringResource(R.string.inventory_catalogue_empty), InventoryTags.EMPTY)
+        pane.isEmpty -> EmptyState(
+            title = stringResource(R.string.inventory_catalogue_empty),
+            modifier = Modifier.testTag(InventoryTags.EMPTY),
+        )
         else -> CardGrid(gridState) {
             items(pane.items, key = { it.id }) { hamster ->
                 InventoryCell(
@@ -455,30 +453,15 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.footerError(
 }
 
 @Composable
-private fun FullScreenLoading() {
-    Box(Modifier.fillMaxSize(), Alignment.Center) {
-        CircularProgressIndicator(Modifier.testTag(InventoryTags.LOADING))
-    }
-}
+private fun FullScreenLoading() = LoadingState(indicatorTag = InventoryTags.LOADING)
 
 @Composable
-private fun FullScreenError(error: InventoryError, onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp).testTag(InventoryTags.ERROR),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = error.message(),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry, modifier = Modifier.testTag(InventoryTags.RETRY)) {
-            Text(stringResource(R.string.action_retry))
-        }
-    }
-}
+private fun FullScreenError(error: InventoryError, onRetry: () -> Unit) = ErrorState(
+    message = error.message(),
+    onRetry = onRetry,
+    retryTag = InventoryTags.RETRY,
+    modifier = Modifier.testTag(InventoryTags.ERROR),
+)
 
 /**
  * Puts the grid back at the top when the filter changes, and only then.
@@ -507,52 +490,23 @@ private fun ScrollToTopOnFilterChange(generation: Int, gridState: LazyGridState)
 
 /** The filter matched nothing. Distinct from "you own nothing": see the call site. */
 @Composable
-private fun FilteredEmpty(onResetFilters: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp).testTag(InventoryTags.EMPTY),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.inventory_filtered_empty),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onResetFilters, modifier = Modifier.testTag(FilterTags.RESET)) {
-            Text(stringResource(R.string.inventory_reset_filters))
-        }
-    }
-}
+private fun FilteredEmpty(onResetFilters: () -> Unit) = EmptyState(
+    title = stringResource(R.string.inventory_filtered_empty),
+    actionLabel = stringResource(R.string.inventory_reset_filters),
+    onAction = onResetFilters,
+    actionTag = FilterTags.RESET,
+    modifier = Modifier.testTag(InventoryTags.EMPTY),
+)
 
 @Composable
-private fun EmptyCollection(onGoToBooster: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp).testTag(InventoryTags.EMPTY),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.inventory_empty_title), style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.inventory_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onGoToBooster, modifier = Modifier.testTag(InventoryTags.GO_TO_BOOSTER)) {
-            Text(stringResource(R.string.inventory_go_to_booster))
-        }
-    }
-}
-
-@Composable
-private fun CentredMessage(text: String, tag: String) {
-    Box(Modifier.fillMaxSize().padding(32.dp).testTag(tag), Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-    }
-}
+private fun EmptyCollection(onGoToBooster: () -> Unit) = EmptyState(
+    title = stringResource(R.string.inventory_empty_title),
+    body = stringResource(R.string.inventory_empty_body),
+    actionLabel = stringResource(R.string.inventory_go_to_booster),
+    onAction = onGoToBooster,
+    actionTag = InventoryTags.GO_TO_BOOSTER,
+    modifier = Modifier.testTag(InventoryTags.EMPTY),
+)
 
 /**
  * The wording comes from the error's kind, never from the server's `message`:
@@ -561,7 +515,7 @@ private fun CentredMessage(text: String, tag: String) {
  */
 @Composable
 private fun InventoryError.message(): String = when (this) {
-    InventoryError.ServerUnreachable -> stringResource(R.string.error_server_unreachable)
+    InventoryError.ServerUnreachable -> networkErrorMessage()
     is InventoryError.Unexpected -> stringResource(R.string.error_unexpected, httpStatus)
 }
 

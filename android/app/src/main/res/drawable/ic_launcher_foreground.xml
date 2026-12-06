@@ -1,22 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder: a card shape, replaced in #63. The 108dp canvas with the art
-     inside the middle 72dp is the adaptive-icon contract — anything outside
-     that safe zone gets cropped by the launcher's mask. -->
+<!-- Adaptive icon, front layer (#63): a hamster on a card framed in the
+     legendary gold — the game in one picture.
+
+     The canvas is 108dp but only the centre is guaranteed visible: the
+     launcher masks the icon (circle, squircle, rounded square...) and may
+     move the layers for parallax. Everything here stays within a 33dp radius
+     of the centre (54,54) — the card's corners included, at 31.6dp — so no
+     mask shape crops it. That is why the art is drawn on its own layer over a
+     full-bleed background, rather than as one flattened picture. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- the card: gold frame, cream face -->
     <path
-        android:fillColor="#FFEFD9A8"
-        android:pathData="M38,30 h32 a4,4 0 0 1 4,4 v40 a4,4 0 0 1 -4,4 h-32 a4,4 0 0 1 -4,-4 v-40 a4,4 0 0 1 4,-4 z" />
+        android:fillColor="#FFF2B705"
+        android:pathData="M42,28 h24 a6,6 0 0 1 6,6 v40 a6,6 0 0 1 -6,6 h-24 a6,6 0 0 1 -6,-6 v-40 a6,6 0 0 1 6,-6 z" />
     <path
-        android:fillColor="#FF7D5236"
-        android:pathData="M48,44 m-5,0 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 z" />
+        android:fillColor="#FFFFF3E0"
+        android:pathData="M43,31 h22 a4,4 0 0 1 4,4 v38 a4,4 0 0 1 -4,4 h-22 a4,4 0 0 1 -4,-4 v-38 a4,4 0 0 1 4,-4 z" />
+    <!-- ears -->
     <path
-        android:fillColor="#FF7D5236"
-        android:pathData="M60,44 m-5,0 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 z" />
+        android:fillColor="#FFC98B4F"
+        android:pathData="M45,45 m-5,0 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 z" />
     <path
-        android:fillColor="#FF7D5236"
-        android:pathData="M46,60 h16 a8,8 0 0 1 -16,0 z" />
+        android:fillColor="#FFC98B4F"
+        android:pathData="M63,45 m-5,0 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 z" />
+    <path
+        android:fillColor="#FFF4B9A6"
+        android:pathData="M45,45 m-2.5,0 a2.5,2.5 0 1 0 5,0 a2.5,2.5 0 1 0 -5,0 z" />
+    <path
+        android:fillColor="#FFF4B9A6"
+        android:pathData="M63,45 m-2.5,0 a2.5,2.5 0 1 0 5,0 a2.5,2.5 0 1 0 -5,0 z" />
+    <!-- head -->
+    <path
+        android:fillColor="#FFD9A066"
+        android:pathData="M54,57 m-14,0 a14,12 0 1 0 28,0 a14,12 0 1 0 -28,0 z" />
+    <!-- muzzle -->
+    <path
+        android:fillColor="#FFFFF3E0"
+        android:pathData="M54,62 m-8,0 a8,5 0 1 0 16,0 a8,5 0 1 0 -16,0 z" />
+    <!-- cheeks -->
+    <path
+        android:fillColor="#FFF4B9A6"
+        android:pathData="M44.5,61 m-2.8,0 a2.8,2.8 0 1 0 5.6,0 a2.8,2.8 0 1 0 -5.6,0 z" />
+    <path
+        android:fillColor="#FFF4B9A6"
+        android:pathData="M63.5,61 m-2.8,0 a2.8,2.8 0 1 0 5.6,0 a2.8,2.8 0 1 0 -5.6,0 z" />
+    <!-- eyes -->
+    <path
+        android:fillColor="#FF2B1D00"
+        android:pathData="M48.5,54 m-2,0 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 z" />
+    <path
+        android:fillColor="#FF2B1D00"
+        android:pathData="M59.5,54 m-2,0 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 z" />
+    <!-- nose -->
+    <path
+        android:fillColor="#FFD9534F"
+        android:pathData="M52.5,59.5 L55.5,59.5 L54,61.5 Z" />
+    <!-- the card's name plate -->
+    <path
+        android:fillColor="#FFF2B705"
+        android:pathData="M44,71.5 h20 a1.5,1.5 0 0 1 0,3 h-20 a1.5,1.5 0 0 1 0,-3 z" />
 </vector>

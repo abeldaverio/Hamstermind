@@ -25,6 +25,10 @@
     <string name="booster_error_none">No booster available yet. Your stock has been updated.</string>
     <string name="booster_error_maybe_opened">Connection lost during the opening. It may have gone through: check your inventory before opening another one.</string>
     <string name="action_refresh">Refresh</string>
+    <!-- The count on the booster pack of the home screen (#63). -->
+    <string name="booster_pack_count">\u00d7%1$d</string>
+    <string name="home_inventory_hint">Your cards and the whole catalogue</string>
+    <string name="home_profile_hint">Your showcase and your progress</string>
     <string name="badge_new">NEW</string>
     <string name="badge_duplicate">Duplicate</string>
     <!-- Not a plural: "new" is an adjective and does not change ("1 new / 5",
@@ -46,7 +50,7 @@
     <string name="inventory_tab_catalogue">Catalogue</string>
     <string name="inventory_empty_title">No cards yet</string>
     <string name="inventory_empty_body">Your collection fills up as you open boosters.</string>
-    <string name="inventory_go_to_booster">Open a booster</string>
+    <string name="inventory_go_to_booster">Open your first booster</string>
     <!-- Not reachable with the seeded data: 280 cards are always there. Kept
          so a server that answered with an empty catalogue shows a sentence
          rather than a blank screen. -->
@@ -118,7 +122,6 @@
     <string name="public_profile_showcase_empty">This player has not composed their showcase yet.</string>
     <string name="public_profile_not_found">No player has this pseudo.</string>
     <string name="public_profile_invalid">A pseudo is 3 to 24 characters, and only letters, digits, \u201c-\u201d and \u201c_\u201d.</string>
-    <string name="public_profile_unreachable">Could not reach the server.</string>
     <string name="public_profile_failed">The server answered %1$d. Nothing to do here \u2014 report it.</string>
 
     <!-- Card picker (#56) -->
@@ -177,7 +180,12 @@
     <!-- Deliberately one message for a wrong password AND an unknown email:
          the server does not say which, and neither may the app. -->
     <string name="error_invalid_credentials">Incorrect email or password</string>
-    <string name="error_server_unreachable">Server unreachable. Check your connection.</string>
+    <!-- Two messages for one ApiResult.NetworkError, chosen by
+         ui/components/NetworkMessage.kt (#64). "Server unreachable" is the
+         one a demo hits — the phone is online, the API is not — so it names
+         the address and points at the server, not at the phone's connection. -->
+    <string name="error_server_unreachable">Server unreachable at %1$s. The phone is online: check that the API is running and reachable from this device.</string>
+    <string name="error_no_network">No network connection. Turn off airplane mode or connect to Wi-Fi, then retry.</string>
     <string name="error_server_rejected">The server refused these details. Check them and try again.</string>
     <string name="error_unexpected">Something went wrong (error %1$d). Try again later.</string>
     <string name="action_retry">Retry</string>

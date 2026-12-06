@@ -16,8 +16,17 @@ import { env } from '../env.js';
 /**
  * Stock ceiling. Without it, an account left alone for a month accrues
  * thousands of credits and the player opens the entire catalogue in one sitting.
+ *
+ * 5, lowered from 10: a full stock is then about one sitting of openings, and
+ * a player who stays away for a day comes back to 5 boosters, not 10. Mirrored
+ * by `PACK_CREDIT_CAP` in the Android app (booster/BoosterUiState.kt), which
+ * only uses it for display: change both together.
+ *
+ * No migration is needed when it goes down: a row stored above the cap is
+ * clamped by `Math.min` below on its next read, and the first opening writes
+ * the clamped value back.
  */
-export const PACK_CREDIT_CAP = 10;
+export const PACK_CREDIT_CAP = 5;
 
 export type Accrual = {
   /** Credits available right now: stored + accrued, capped. */
@@ -55,7 +64,7 @@ export function accrue(
   // is banked. Advancing it by `gained * intervalMs` here instead would keep
   // crediting an account that is already full, and the overflow would pour out
   // the instant the player spends one — three hours away, open one pack, get
-  // ten back. The countdown is 0 for the same reason: returning the remaining
+  // the whole stock back. The countdown is 0 for the same reason: returning the remaining
   // interval would make B display a timer that reaches zero and changes nothing.
   if (credit >= PACK_CREDIT_CAP) {
     return { pack_credit: credit, next_pack_in_seconds: 0, last_accrual_at: now };
