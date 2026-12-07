@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -147,11 +151,21 @@ fun BoosterScreen(
             }
             TextButton(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
         }
+        // The screen is filled, not stacked from the top: the pack grows with
+        // the height there is, and the two tiles sit at the bottom. Still a
+        // scrolling column, with the screen's height as its MINIMUM, so the
+        // spacers' weights share out what is left on a tall phone and shrink
+        // to nothing on a short one or in landscape, where it scrolls instead.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // About 40 % of the height, never smaller than before and never so
+        // big that the button leaves a short screen.
+        val packHeight = (maxHeight * 0.42f).coerceIn(PACK_MIN_HEIGHT, PACK_MAX_HEIGHT)
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+                .heightIn(min = maxHeight)
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -166,7 +180,9 @@ fun BoosterScreen(
 
             state.error?.let { ErrorLine(it, onRetry) }
 
-            StockPanel(state, onOpen)
+            Spacer(Modifier.weight(0.4f))
+            StockPanel(state, onOpen, packHeight)
+            Spacer(Modifier.weight(1f))
 
             // The two destinations, side by side under the pack: they are
             // places to go, not utilities like Settings and Log out, and as
@@ -193,20 +209,25 @@ fun BoosterScreen(
                 }
             }
         }
+        }
     }
 }
 
-/** How tall the pack is drawn. The spinner reserves the same height, so nothing jumps when GET /me answers. */
-private val PACK_HEIGHT = 250.dp
+/**
+ * Bounds of the pack's height, which otherwise follows the screen's. The
+ * spinner reserves the same height, so nothing jumps when GET /me answers.
+ */
+private val PACK_MIN_HEIGHT = 250.dp
+private val PACK_MAX_HEIGHT = 400.dp
 
 @Composable
-private fun StockPanel(state: BoosterUiState, onOpen: () -> Unit) {
+private fun StockPanel(state: BoosterUiState, onOpen: () -> Unit, packHeight: Dp) {
     if (state.stock == Stock.LOADING) {
-        Box(Modifier.fillMaxWidth().height(PACK_HEIGHT), Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxWidth().height(packHeight), Alignment.Center) { CircularProgressIndicator() }
         return
     }
 
-    BoosterPack(credit = state.credit, canOpen = state.canOpen, onOpen = onOpen)
+    BoosterPack(credit = state.credit, canOpen = state.canOpen, onOpen = onOpen, height = packHeight)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -272,7 +293,7 @@ private fun StockPanel(state: BoosterUiState, onOpen: () -> Unit) {
  * description: the button under it says the same thing in words.
  */
 @Composable
-private fun BoosterPack(credit: Int, canOpen: Boolean, onOpen: () -> Unit) {
+private fun BoosterPack(credit: Int, canOpen: Boolean, onOpen: () -> Unit, height: Dp) {
     val active = credit > 0
     val bob by rememberInfiniteTransition(label = "pack").animateFloat(
         initialValue = 0f,
@@ -282,7 +303,7 @@ private fun BoosterPack(credit: Int, canOpen: Boolean, onOpen: () -> Unit) {
     )
     val greyscale = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
 
-    Box(Modifier.height(PACK_HEIGHT), contentAlignment = Alignment.TopEnd) {
+    Box(Modifier.height(height), contentAlignment = Alignment.TopEnd) {
         Image(
             painter = painterResource(R.drawable.ic_booster_pack),
             contentDescription = null,
