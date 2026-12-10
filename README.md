@@ -179,7 +179,7 @@ Three steps make a change permanent:
 
 # 2. export the table over the seed file
 docker compose exec -T db psql -U root -d hamstermind_db \
-  -c "COPY (SELECT id,name,description,artist,url,source,rarity FROM \"hamsters\" ORDER BY id)
+  -c "COPY (SELECT id,name,description,artist,url,source,rarity,likes FROM \"hamsters\" ORDER BY id)
       TO STDOUT WITH CSV HEADER" > database/data/hamsters.csv
 
 # 3. commit it, so no teammate repeats the work

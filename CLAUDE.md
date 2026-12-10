@@ -80,7 +80,7 @@ silently brings it back. The export is the 📤 button in `scrapping/app.py`, or
 
 ```bash
 docker compose exec -T db psql -U root -d hamstermind_db \
-  -c "COPY (SELECT id,name,description,artist,url,source,rarity FROM \"hamsters\" ORDER BY id)
+  -c "COPY (SELECT id,name,description,artist,url,source,rarity,likes FROM \"hamsters\" ORDER BY id)
       TO STDOUT WITH CSV HEADER" > database/data/hamsters.csv
 ```
 
