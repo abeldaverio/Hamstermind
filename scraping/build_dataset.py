@@ -46,6 +46,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import sys
@@ -244,19 +245,26 @@ def apply_changes(conn, cards: list[dict], likes: dict[str, int]) -> dict[str, i
     return {"deleted": deleted, "total": total}
 
 
-def compute_rarities(rows: list[dict]) -> dict[str, str]:
+def compute_rarities(rows: list[dict], *, allow_hash_fallback: bool = False) -> dict[str, str]:
     """Assign rarity tiers by descending `likes` (5% / 15% / 30% / 50%).
 
     Cards with `likes is None` sort after all cards with known likes so they
     do not skew the top tiers while keeping `likes` NULL in the database.
-    Returns an empty dict if no card has a like count yet.
+    When no card has likes yet, returns `{}` unless `allow_hash_fallback` is
+    True, in which case cards are ranked by a deterministic SHA-256 hash of
+    their `id` so the 5/15/30/50% split is uniform and reproducible.
     """
-    if not any(r.get("likes") is not None for r in rows):
+    has_likes = any(r.get("likes") is not None for r in rows)
+    if not has_likes and not allow_hash_fallback:
         return {}
 
     ranked = sorted(
         rows,
-        key=lambda r: (r.get("likes") is not None, r.get("likes") or 0, r["id"]),
+        key=lambda r: (
+            r.get("likes") is not None,
+            r.get("likes") or 0,
+            hashlib.sha256(r["id"].encode()).hexdigest(),
+        ),
         reverse=True,
     )
     total = len(ranked)
@@ -379,7 +387,7 @@ def main() -> None:
                 }
                 for card in cards
             ]
-            assignments = compute_rarities(preview_rows)
+            assignments = compute_rarities(preview_rows, allow_hash_fallback=args.recompute_rarity)
             if assignments:
                 counts = Counter(assignments.values())
                 print(
@@ -399,7 +407,7 @@ def main() -> None:
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
             cur.execute('SELECT id, likes FROM "hamsters"')
             like_rows = [dict(r) for r in cur.fetchall()]
-        assignments = compute_rarities(like_rows)
+        assignments = compute_rarities(like_rows, allow_hash_fallback=args.recompute_rarity)
         if assignments:
             updated = apply_rarities(conn, assignments)
             print(f"recomputed rarity for {updated} cards")

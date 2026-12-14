@@ -156,9 +156,9 @@ Instagram per request, so it never needs refreshing. It replaced signed
 been refused since ~Nov 2026 — Instaloader 4.16 raises
 `BadResponseException: Fetching Post metadata failed`, and `profile.get_posts()` fails too. So
 `build_dataset.py --with-likes` needs `instaloader --login <throwaway-account>` plus
-`INSTAGRAM_USER`; use a burner, scraping gets accounts banned. Rarity is therefore still the old
-carousel-derived split (145/86/39/10, common first) rather than a recomputation over 280
-cards, which would give ~140/84/42/14.
+`INSTAGRAM_USER`; use a burner, scraping gets accounts banned. Rarity is therefore assigned via
+a deterministic SHA-256 hash fallback (`--recompute-rarity`) at the exact 50/30/15/5% split
+over 280 cards (`140/84/42/14`, common first) until `likes` are populated.
 
 **Tags are dropped from scope** (issues #6/#7/#8 closed). `tag` and `hamster_tag` stay in the
 schema, empty; `Hamster.tags` stays in the frozen contract and always serialises as `[]`, and
