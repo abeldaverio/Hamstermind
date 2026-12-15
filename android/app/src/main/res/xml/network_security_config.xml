@@ -2,7 +2,14 @@
 <!-- Scoped as narrowly as possible: cleartext is permitted for the two hosts
      that mean "the machine running this emulator", and nowhere else. A blanket
      android:usesCleartextTraffic="true" would also allow it for every real
-     server the app ever talks to. -->
+     server the app ever talks to.
+
+     This lives in `main`, not in a debug overlay: the APK handed in runs the
+     same demo against the same local API, and a release build that loses this
+     file fails every call with `CLEARTEXT communication to 10.0.2.2 not
+     permitted by network security policy` — a message that reads like a server
+     problem and is not one. Nothing here opens the app to plain HTTP on the
+     internet; both names resolve to the machine the emulator runs on. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <!-- 10.0.2.2 is how the Android emulator reaches the host's localhost.

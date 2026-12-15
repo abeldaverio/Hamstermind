@@ -11,10 +11,19 @@
          at install, never asked. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- android:name: HamstermindApp holds the single API client. -->
+    <!-- Android 16 (API 36) and up: reaching a private address — the
+         emulator's 10.0.2.2, or a laptop on the classroom LAN — needs this at
+         runtime. MainActivity asks for it only when the configured API host is
+         not loopback. Unknown and ignored on older versions. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- android:name: HamstermindApp holds the single API client.
+         android:networkSecurityConfig: the API is served over plain HTTP from
+         the machine running the emulator; see res/xml/network_security_config.xml. -->
     <application
         android:name=".HamstermindApp"
         android:allowBackup="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"

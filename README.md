@@ -1,12 +1,15 @@
 # Hamstermind
 
 A gacha card-collecting game. The cards are hamster memes by
-**[@almarts27](https://www.instagram.com/almarts27/)**, and a card's rarity is
-derived from the real number of likes on its Instagram post.
+**[@almarts27](https://www.instagram.com/almarts27/)**, and the catalogue is
+split into tiers by rarity — 50 % common, 30 % rare, 15 % ultra-rare, 5 %
+legendary — ranked by each post's like count once an Instagram login makes
+those counts reachable (see *Images* below).
 
 Android app in Kotlin/Compose, REST API in TypeScript, PostgreSQL. Course
 project for ADMD, Chung-Ang University.
 
+- **[`release/`](release/)** — the installable APK, and how to run it
 - **[`api/README.md`](api/README.md)** — the API: contract, error format, mock mode
 - **[`android/README.md`](android/README.md)** — the Android app: every build value and why
 - the **GitHub issues** of this repository hold the backlog: 8 epics, 60 tickets

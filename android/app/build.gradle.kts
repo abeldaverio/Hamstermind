@@ -54,6 +54,15 @@ android {
 
     buildTypes {
         release {
+            // Signed with the debug key on purpose. The deliverable is an APK a
+            // marker installs on an emulator, not a Play upload, and a release
+            // build with no signingConfig produces `app-release-unsigned.apk`,
+            // which `adb install` refuses outright. A private upload key would
+            // have to be committed next to the code to be usable by the team,
+            // which is worse than signing with the key every machine already
+            // generates. Replace this the day the app is published.
+            signingConfig = signingConfigs.getByName("debug")
+
             // Left off for now: R8 needs keep rules for whatever serialisation
             // the API client ends up using (EPIC-6), and a half-configured
             // shrinker fails at runtime in release only — the worst place to

@@ -66,12 +66,14 @@ before blaming the build.
 reachable at **`10.0.2.2`**, so the API started with `npm run dev` in `api/`
 is at `http://10.0.2.2:3000`.
 
-Plain HTTP is blocked by Android from API 28 up, so `src/debug/` carries a
-network security config that permits cleartext **for `10.0.2.2` and
-`localhost` only**. It applies to debug builds and is absent from release. If
-a request fails with `CLEARTEXT communication to … not permitted by network
-security policy`, the host you are calling is not in
-`app/src/debug/res/xml/network_security_config.xml`.
+Plain HTTP is blocked by Android from API 28 up, so the app carries a network
+security config that permits cleartext **for `10.0.2.2` and `localhost`
+only**. It lives in `src/main/`, not in a debug overlay, because the APK handed
+in (see [`release/`](../release/)) runs the same demo against the same local
+API — a release build without it fails every call. If a request fails with
+`CLEARTEXT communication to … not permitted by network security policy`, the
+host you are calling is not in
+`app/src/main/res/xml/network_security_config.xml`.
 
 On a physical device, use `adb reverse tcp:3000 tcp:3000` and call
 `http://localhost:3000`.
@@ -243,8 +245,7 @@ android/
 │       │   ├── booster/              booster screen: credits, countdown, opening
 │       │   ├── settings/             account settings: edit profile, password, delete
 │       │   └── ui/theme/             Color/Type/Theme — placeholder palette, real one is #63
-│       ├── main/res/                 strings, window theme, adaptive launcher icon
-│       ├── debug/                    cleartext-to-localhost network config, debug only
+│       ├── main/res/                 strings, window theme, launcher icon, network config
 │       ├── test/                     JVM tests
 │       └── androidTest/              instrumented tests
 ├── gradle/libs.versions.toml         all dependency versions
