@@ -500,7 +500,7 @@ Four things that are each a visible bug if done the obvious way:
 | rule | what the obvious version does |
 |---|---|
 | `COUNT(DISTINCT collection.hamster_id)` | `SUM(amount)` yields *"138 % completion"* for a player with duplicates |
-| the totals are read from the table | hard-coding 145/86/39/10 gives a wrong percentage from the first card deletion |
+| the totals are read from the table | hard-coding 140/84/42/14 gives a wrong percentage from the first card deletion |
 | the four keys always present, zeroed | a `GROUP BY` over owned cards alone returns `{}` for a new account, and C's non-nullable Kotlin fields fail |
 | `Math.round(x * 10) / 10` | `toFixed(1)` returns a **string** and breaks the schema's `number` |
 
@@ -510,9 +510,10 @@ permanently out of reach and make 100 % unattainable — and it keeps the
 invariant the contract promises, that the four tier totals add up to `total`.
 Today all 280 cards have one.
 
-Today's figures: `total` **280**, tiers **145 / 86 / 39 / 10**. The ticket text
-says 288 and 145/86/43/14; 288 is the number of Instagram posts, 8 of which were
-rejected by hand.
+Today's figures: `total` **280**, tiers **140 / 84 / 42 / 14** — the 50/30/15/5 %
+split of issue 1.2, written by `build_dataset.py`. The ticket text says 288 and
+145/86/43/14; 288 is the number of Instagram posts, 8 of which were rejected by
+hand.
 
 ### The inventory, and the two meanings of "total"
 
@@ -527,7 +528,7 @@ total_cards   COUNT(*) FROM hamsters          — read from the table, not 280 i
 ```
 
 `SUM(amount)` is the trap: the two diverge from the very first duplicate, and
-swapping them makes the app display *"612 / 280"*.
+swapping them makes the app display *"610 / 280"*.
 
 **`total_owned` does not follow the filters, and `GET /hamsters`'s `total`
 does.** That looks inconsistent and is deliberate:
@@ -692,11 +693,11 @@ draw rules are not what this script demonstrates.
 The one field that moves on purpose is `last_accrual_at`, set to now, so the
 countdown starts when the seed runs.
 
-It targets **224 of 280 cards = 80.0 %**, deliberately uneven — legendary 6/10,
-ultra-rare 28/39, rare 70/86, common 120/145 — because a demo account at 100 %
-legendary has nothing left to show on the completion screen. 612 copies in all,
-32 cards at 5 or more: that 612 is exactly the figure a `SUM(amount)` regression
-in `total_owned` would display as "612 / 280", so the demo account doubles as a
+It targets **224 of 280 cards = 80.0 %**, deliberately uneven — legendary 6/14,
+ultra-rare 28/42, rare 70/84, common 120/140 — because a demo account at 100 %
+legendary has nothing left to show on the completion screen. 610 copies in all,
+32 cards at 5 or more: that 610 is exactly the figure a `SUM(amount)` regression
+in `total_owned` would display as "610 / 280", so the demo account doubles as a
 live check on it. The showcase scores 163 of 270.
 
 The script **re-reads its own result through `getCompletion`** and fails loudly
@@ -706,7 +707,7 @@ script that refuses to finish.
 
 Issue 8.1 says 288 cards and "legendary 8/14". Those are pre-EPIC-1 figures —
 288 is the number of Instagram **posts**, before 8 were rejected and before one
-card per post. The real catalogue is 280 / 145-86-39-10.
+card per post. The real catalogue is 280 / 140-84-42-14.
 
 ## The contract
 

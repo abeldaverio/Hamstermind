@@ -104,6 +104,18 @@ is what stops Gradle compiling with whatever JVM launched it; without it, a
 machine whose `java` is a JRE fails with "does not provide the required
 capabilities: [JAVA_COMPILER]", which names no version.
 
+**The app cannot reach `10.0.2.2` without asking.** From Android 16 (API 36),
+connections to private addresses are behind the `ACCESS_LOCAL_NETWORK` runtime
+permission. An app that never asks has them dropped with no exception worth
+reading — OkHttp reports a plain connect failure, the screen says *"Server
+unreachable at 10.0.2.2:3000"*, and `curl` from the same device works, which
+sends everybody to look at the server. `MainActivity.requestLocalNetworkAccessIfNeeded`
+asks on start, and only when the configured host is not loopback: `localhost`
+over `adb reverse tcp:3000 tcp:3000` is exempt, so a build pointing there shows
+no dialog. The cleartext exception in `app/src/main/res/xml/network_security_config.xml`
+is a *different* rule — it lives in `main`, not in a debug overlay, because the
+APK in `release/` runs the same demo.
+
 **Schema changes have an order.** `src/db-types.ts` is generated from the **live database**, not
 from the SQL files. SQL is the source of truth, the types are derived:
 
@@ -230,7 +242,7 @@ Comments in this codebase explain *why*, especially where a naive reading would 
 - `GET /me/collection`'s `total_owned` is a `COUNT` of distinct cards and is **deliberately
   unfiltered**: it is half of a progress pair with `total_cards`, not a paging cursor — the
   opposite choice from `GET /hamsters`'s `total`, for the opposite reason. `SUM(amount)` there
-  is the bug that displays "612 / 280". `sort=rarity` is **ascending**, because the Postgres
+  is the bug that displays "610 / 280". `sort=rarity` is **ascending**, because the Postgres
   enum is declared legendary-first.
 - Completion lives once, in `getCompletion` (`api/src/catalogue/completion.ts`): one `LEFT JOIN`
   grouped by rarity, with the user id in the **join condition** (a `WHERE` there would drop the

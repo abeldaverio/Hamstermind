@@ -78,9 +78,9 @@ beforeAll(async () => {
 }, 120_000);
 
 describe('npm run seed:demo', () => {
-  it('fills a collection of 224 distinct cards with 612 copies in all', () => {
+  it('fills a collection of 224 distinct cards with 610 copies in all', () => {
     expect(first.distinct_cards).toBe(224);
-    expect(first.copies).toBe(612);
+    expect(first.copies).toBe(610);
   });
 
   it('lands between 78 % and 82 % completion', () => {

@@ -141,7 +141,7 @@ describe('GET /me/collection', () => {
     /**
      * total_owned is a COUNT, not a SUM(amount). The two diverge from the very
      * first duplicate, and confusing them is what makes an app display
-     * "612 / 280".
+     * "610 / 280".
      */
     expect(body.total_owned).toBe(1);
     expect(body.items.reduce((n, i) => n + i.amount, 0)).toBe(7);

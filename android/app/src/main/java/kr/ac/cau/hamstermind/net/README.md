@@ -111,6 +111,14 @@ per build:
 ./gradlew installDebug -PapiBaseUrl=http://localhost:3000/   # physical device + adb reverse tcp:3000 tcp:3000
 ```
 
+> **`10.0.2.2` needs a runtime permission from Android 16 up.** Private
+> addresses are behind `ACCESS_LOCAL_NETWORK`, and an app that never asks has
+> its connections dropped with no exception worth reading: OkHttp reports a
+> plain connect failure and the screen says *"Server unreachable at
+> 10.0.2.2:3000"* while `curl` from the same device works. `MainActivity` asks
+> for it on start, and only when the configured host is not loopback —
+> `localhost` over `adb reverse` is exempt and needs no dialog.
+
 The mock (`cd api && MOCK=1 npm run dev`) and the real API both listen on
 `:3000`. Switching between them is a server-side change only. The mock's error
 triggers (`taken@example.com`, password `password`, and so on) are listed in

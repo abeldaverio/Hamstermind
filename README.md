@@ -318,7 +318,7 @@ cd api && npm run seed:demo
 ```
 
 224 of the 280 cards (**80 %**), deliberately uneven across rarities —
-legendary 6/10, ultra-rare 28/39 — so the per-rarity bars are worth looking at;
+legendary 6/14, ultra-rare 28/42 — so the per-rarity bars are worth looking at;
 32 cards held in 5 copies or more, up to `x9`, so duplicate badges show; a
 nine-card showcase titled "Pick of the litter" scoring 163 of 270; and 3 pack
 credits, so a booster can be opened in the first seconds of the demo.

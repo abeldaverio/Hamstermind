@@ -44,7 +44,7 @@ object CompletionTags {
  * labelled, because the alternative is a player seeing their collection sit
  * at 47 after twenty boosters and assuming the app lost their cards. Adding
  * the amounts into the completion figure instead is what produces the
- * infamous "612 / 280".
+ * infamous "610 / 280".
  *
  * Nothing here is computed from the loaded items: [CompletionDto] is the
  * database's own count, and the catalogue grid only ever holds a page of it.

@@ -96,7 +96,7 @@ export async function listCollection(
      * `total_owned` / `total_cards` is a progress indicator — "120 of 280" —
      * not a paging cursor, so it keeps its meaning while the list in front of
      * it is filtered; `items.length` is the filtered count. Confusing it with
-     * `SUM(amount)` is what makes an app display "612 / 280": the two diverge
+     * `SUM(amount)` is what makes an app display "610 / 280": the two diverge
      * from the very first duplicate.
      */
     total_owned: Number(totals.owned),
