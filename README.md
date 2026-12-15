@@ -179,7 +179,7 @@ Three steps make a change permanent:
 
 # 2. export the table over the seed file
 docker compose exec -T db psql -U root -d hamstermind_db \
-  -c "COPY (SELECT id,name,description,artist,url,source,rarity FROM \"hamsters\" ORDER BY id)
+  -c "COPY (SELECT id,name,description,artist,url,source,rarity,likes FROM \"hamsters\" ORDER BY id)
       TO STDOUT WITH CSV HEADER" > database/data/hamsters.csv
 
 # 3. commit it, so no teammate repeats the work
@@ -224,7 +224,7 @@ plus the two steps everybody forgets:
 3/4 waiting for the schema and the seed (up to 120s)
 4/4 verifying
 
-OK — 8 tables, 280 cards (145/86/39/10)
+OK — 8 tables, 280 cards (140/84/42/14)
 ```
 
 > **It destroys everything entered by hand** — deleted cards, renamed cards,

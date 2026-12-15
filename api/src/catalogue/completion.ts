@@ -40,9 +40,10 @@ export const percent1 = (owned: number, total: number): number =>
  * ONE query, not one per rarity.
  *
  * The totals come from the database on every call, never from a constant:
- * 145/86/39/10 are today's figures, derived by `add_rarity.py` from the like
- * thresholds, and `scrapping/app.py` can delete cards in bulk. Hard-coding them
- * guarantees a wrong percentage from the first deletion onwards.
+ * 140/84/42/14 are today's figures, written by `build_dataset.py` at the
+ * 50/30/15/5 % split of issue 1.2, and `scrapping/app.py` can delete cards in
+ * bulk. Hard-coding them guarantees a wrong percentage from the first deletion
+ * onwards.
  */
 export async function getCompletion(exec: Executor, userId: string): Promise<Completion> {
   const rows = await exec

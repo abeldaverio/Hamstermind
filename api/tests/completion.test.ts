@@ -84,12 +84,13 @@ describe('getCompletion', () => {
 
     // The ticket says 288 and 145/86/43/14. The catalogue holds 280 cards —
     // 288 is the number of Instagram posts, 8 were rejected by hand — and the
-    // rarity split is 145/86/39/10.
+    // rarity split is 140/84/42/14, the exact 50/30/15/5 % of issue 1.2 that
+    // `build_dataset.py --recompute-rarity` now writes.
     expect(completion.total).toBe(280);
-    expect(completion.by_rarity.common.total).toBe(145);
-    expect(completion.by_rarity.rare.total).toBe(86);
-    expect(completion.by_rarity['ultra-rare'].total).toBe(39);
-    expect(completion.by_rarity.legendary.total).toBe(10);
+    expect(completion.by_rarity.common.total).toBe(140);
+    expect(completion.by_rarity.rare.total).toBe(84);
+    expect(completion.by_rarity['ultra-rare'].total).toBe(42);
+    expect(completion.by_rarity.legendary.total).toBe(14);
   });
 
   it('gives a fresh account four keys at zero, never an empty object', async () => {
@@ -110,9 +111,9 @@ describe('getCompletion', () => {
     const completion = await getCompletion(db, userId);
     expect(completion.owned).toBe(1);
     expect(completion.by_rarity.legendary.owned).toBe(1);
-    // SUM(amount) here would be 7 against a total of 10, i.e. "70 %" of the
+    // SUM(amount) here would be 7 against a total of 14, i.e. "50 %" of the
     // legendary tier owned on the strength of a single card.
-    expect(completion.by_rarity.legendary.total).toBe(10);
+    expect(completion.by_rarity.legendary.total).toBe(14);
   });
 
   it('keeps the parts equal to the whole', async () => {

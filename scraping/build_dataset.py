@@ -37,14 +37,16 @@ pushed those cards into ``common``.
 
 Usage
 -----
-    python3 scraping/build_dataset.py --dry-run     # show what would change
-    python3 scraping/build_dataset.py               # apply, no network
-    python3 scraping/build_dataset.py --with-likes  # also refresh likes (needs a session)
+    python3 scraping/build_dataset.py --dry-run          # show what would change
+    python3 scraping/build_dataset.py                    # apply, no network
+    python3 scraping/build_dataset.py --with-likes       # refresh likes & recompute rarity (needs a session)
+    python3 scraping/build_dataset.py --recompute-rarity # recompute rarity from existing DB likes
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import sys
@@ -66,6 +68,13 @@ SHORTCODE_RE = re.compile(r"/p/([A-Za-z0-9_-]+)")
 
 # Rarest first. Used to break ties when a post's old cards disagree on tier.
 RARITY_ORDER = ["legendary", "ultra-rare", "rare", "common"]
+
+# Target tier shares (issue 1.2): 5% legendary, 15% ultra-rare, 30% rare, 50% common.
+RARITY_SHARES = (
+    ("legendary", 0.05),
+    ("ultra-rare", 0.15),
+    ("rare", 0.30),
+)
 
 SLEEP_BETWEEN_POSTS = 2.5
 
@@ -236,6 +245,61 @@ def apply_changes(conn, cards: list[dict], likes: dict[str, int]) -> dict[str, i
     return {"deleted": deleted, "total": total}
 
 
+def compute_rarities(rows: list[dict], *, allow_hash_fallback: bool = False) -> dict[str, str]:
+    """Assign rarity tiers by descending `likes` (5% / 15% / 30% / 50%).
+
+    Cards with `likes is None` sort after all cards with known likes so they
+    do not skew the top tiers while keeping `likes` NULL in the database.
+    When no card has likes yet, returns `{}` unless `allow_hash_fallback` is
+    True, in which case cards are ranked by a deterministic SHA-256 hash of
+    their `id` so the 5/15/30/50% split is uniform and reproducible.
+    """
+    has_likes = any(r.get("likes") is not None for r in rows)
+    if not has_likes and not allow_hash_fallback:
+        return {}
+
+    ranked = sorted(
+        rows,
+        key=lambda r: (
+            r.get("likes") is not None,
+            r.get("likes") or 0,
+            hashlib.sha256(r["id"].encode()).hexdigest(),
+        ),
+        reverse=True,
+    )
+    total = len(ranked)
+    cutoffs: list[tuple[int, str]] = []
+    cursor = 0
+    for tier, share in RARITY_SHARES:
+        cursor += int(total * share)
+        cutoffs.append((cursor, tier))
+
+    assignments: dict[str, str] = {}
+    for idx, row in enumerate(ranked):
+        tier = "common"
+        for limit, candidate in cutoffs:
+            if idx < limit:
+                tier = candidate
+                break
+        assignments[row["id"]] = tier
+    return assignments
+
+
+def apply_rarities(conn, assignments: dict[str, str]) -> int:
+    """Persist computed rarity tiers by card id."""
+    if not assignments:
+        return 0
+    with conn.cursor() as cur:
+        psycopg2.extras.execute_batch(
+            cur,
+            'UPDATE "hamsters" SET rarity = %(rarity)s::rarity WHERE id = %(id)s',
+            [{"id": card_id, "rarity": tier} for card_id, tier in assignments.items()],
+            page_size=100,
+        )
+    conn.commit()
+    return len(assignments)
+
+
 def report(conn) -> None:
     """Print the epic's acceptance-criteria checks."""
     with conn.cursor() as cur:
@@ -266,14 +330,25 @@ def main() -> None:
     parser.add_argument(
         "--with-likes",
         action="store_true",
-        help="also refresh like counts (needs a saved Instaloader session; see INSTAGRAM_USER)",
+        help="also refresh like counts and recompute rarity (needs a saved Instaloader session; see INSTAGRAM_USER)",
+    )
+    parser.add_argument(
+        "--recompute-rarity",
+        action="store_true",
+        help="recompute rarity tiers (5/15/30/50%%) from likes already in the database",
     )
     args = parser.parse_args()
 
     conn = connect()
     with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-        cur.execute('SELECT id, name, description, artist, url, source, rarity FROM "hamsters"')
+        cur.execute('SELECT id, name, description, artist, url, source, rarity, likes FROM "hamsters"')
         rows = [dict(r) for r in cur.fetchall()]
+
+    existing_likes = {
+        str(uuid.uuid5(NS, code)): r["likes"]
+        for r in rows
+        if (code := shortcode_of(r["source"])) and r.get("likes") is not None
+    }
 
     print(f"read {len(rows)} existing rows")
 
@@ -304,12 +379,41 @@ def main() -> None:
         for card in cards[:3]:
             print(f"  {card['id']}  {card['name']}  {card['url']}")
         print(f"  ... {len(cards)} cards total")
+        if args.recompute_rarity or likes:
+            preview_rows = [
+                {
+                    "id": card["id"],
+                    "likes": likes.get(shortcode_of(card["source"]), existing_likes.get(card["id"])),
+                }
+                for card in cards
+            ]
+            assignments = compute_rarities(preview_rows, allow_hash_fallback=args.recompute_rarity)
+            if assignments:
+                counts = Counter(assignments.values())
+                print(
+                    "  projected rarity           : "
+                    + ", ".join(f"{r}={counts.get(r, 0)}" for r in RARITY_ORDER)
+                )
+            else:
+                print("  projected rarity           : skipped (no likes available)")
         report(conn)
         conn.close()
         return
 
     result = apply_changes(conn, cards, likes)
     print(f"\nwrote {len(cards)} cards, deleted {result['deleted']} stale rows")
+
+    if args.recompute_rarity or likes:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute('SELECT id, likes FROM "hamsters"')
+            like_rows = [dict(r) for r in cur.fetchall()]
+        assignments = compute_rarities(like_rows, allow_hash_fallback=args.recompute_rarity)
+        if assignments:
+            updated = apply_rarities(conn, assignments)
+            print(f"recomputed rarity for {updated} cards")
+        else:
+            print("skipped rarity recomputation: no cards have likes yet")
+
     report(conn)
     conn.close()
 

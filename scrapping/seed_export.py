@@ -29,7 +29,7 @@ RESET_SCRIPT = REPO_ROOT / "scripts" / "db-reset.sh"
 
 # Must stay identical to the column list in database/scripts/01_fill.sql.
 EXPORT_SQL = (
-    'COPY (SELECT id, name, description, artist, url, source, rarity '
+    'COPY (SELECT id, name, description, artist, url, source, rarity, likes '
     'FROM "hamsters" ORDER BY id) TO STDOUT WITH CSV HEADER'
 )
 
