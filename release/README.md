@@ -1,8 +1,8 @@
 # The APK
 
-`Hamstermind-0.1.0.apk` is the build handed in for the course. It is the
-`release` variant of `android/`, built from this repository at the commit the
-file was committed in.
+`Hamstermind-0.1.0.apk` is the installable build. It is the `release` variant
+of `android/`, built from this repository at the commit the file was committed
+in.
 
 | | |
 |---|---|

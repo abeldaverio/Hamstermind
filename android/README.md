@@ -88,7 +88,7 @@ ticket, the reason is given.
 |---|---|---|
 | Location | `android/` | One folder per component, beside `api/`, `database/`, `scraping/`. |
 | Gradle module | `app` | Single module. Splitting into `:data`/`:ui` costs more than it gives at this size. |
-| Package / `applicationId` | `kr.ac.cau.hamstermind` | Chung-Ang University reverse domain. `applicationId` is an app's identity to a device — changing it later is a different app, not a rename. |
+| Package / `applicationId` | `kr.ac.cau.hamstermind` | A reverse-domain name we control. `applicationId` is an app's identity to a device — changing it later is a different app, not a rename. |
 | `minSdk` | 26 | Below 26 pulls in desugaring, multidex and non-adaptive launcher icons. Raising it later is cheap; lowering it means auditing every API call. |
 | `compileSdk` | 37, minor 1 | **Differs from the ticket's "latest".** Compose 1.13 refuses to be consumed by anything below 37.1, so `compileSdkMinor = 1` is required, not cosmetic. |
 | `targetSdk` | 37 | Android 17. |

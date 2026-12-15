@@ -182,7 +182,7 @@ anyone holding it — it is signed, not encrypted — and a mutable value baked 
 a token is wrong the moment after it is signed.
 
 **Lifetime: 30 days.** There is no refresh token in scope, and making a player
-log in again every week on a school project is pure friction. A token expiring
+log in again every week is pure friction. A token expiring
 mid-session is handled on the app side (issue 4.8). Changing `JWT_SECRET`
 invalidates every token already issued.
 

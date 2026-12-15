@@ -1,18 +1,85 @@
-# Hamstermind
+<p align="center">
+  <img src="docs/hamstermind.png" alt="Hamstermind" width="240">
+</p>
 
-A gacha card-collecting game. The cards are hamster memes by
-**[@almarts27](https://www.instagram.com/almarts27/)**, and the catalogue is
-split into tiers by rarity — 50 % common, 30 % rare, 15 % ultra-rare, 5 %
-legendary — ranked by each post's like count once an Instagram login makes
-those counts reachable (see *Images* below).
+<h1 align="center">Hamstermind</h1>
 
-Android app in Kotlin/Compose, REST API in TypeScript, PostgreSQL. Course
-project for ADMD, Chung-Ang University.
+<p align="center"><i>A card game where every card is a hamster meme.</i></p>
 
-- **[`release/`](release/)** — the installable APK, and how to run it
-- **[`api/README.md`](api/README.md)** — the API: contract, error format, mock mode
-- **[`android/README.md`](android/README.md)** — the Android app: every build value and why
-- the **GitHub issues** of this repository hold the backlog: 8 epics, 60 tickets
+---
+
+## The game
+
+You collect hamsters. There are **280 of them**, and they are drawings, not
+photographs — one artist, one coherent set, each one a little different from
+the last.
+
+You do not buy them. A booster pack turns up **every ten minutes**, up to five
+waiting for you, so the only currency is patience. Opening one gives you five
+cards, turned over one at a time. Most of them you already have, and the app
+says so — a duplicate is not a loss, it is the thing that makes the one you
+have never seen worth the wait.
+
+Four tiers, from common to legendary. The odds are in your favour for nothing:
+seventy cards in a hundred are common, one is legendary. The last card of every
+pack is drawn from a better table, so a pack always carries something — but
+"something" is usually a rare.
+
+What you are working towards is the **catalogue**: all 280, with the ones you
+are missing greyed out, so the gap is always visible. And a **showcase** —
+nine slots, three by three, the cards you want other people to see. It has a
+score, weighted by rarity, out of 270. Give it a title. Anyone can look at
+yours by name, and you can look at theirs.
+
+<p align="center">
+  <img src="docs/screens/home.jpg" width="200" alt="The home screen">
+  <img src="docs/screens/reveal.jpg" width="200" alt="Five cards from one booster">
+  <img src="docs/screens/collection.jpg" width="200" alt="The collection">
+  <img src="docs/screens/profile.jpg" width="200" alt="A profile and its showcase">
+</p>
+
+## The cards
+
+All 280 drawings are by **[@almarts27](https://www.instagram.com/almarts27/)**.
+She is credited by name inside the app, on the card page, and every card links
+back to the post it came from. The app stores **no copy of the artwork** — the
+images are loaded from Instagram's own permanent links, so the views stay with
+her.
+
+The catalogue was built from 288 posts; eight were rejected by hand. One post
+makes exactly one card, which is why rebuilding the dataset never shuffles
+anybody's collection.
+
+## The rules, exactly
+
+Everything below is in the code, in one place each, not scattered:
+
+| | |
+|---|---|
+| A pack | 5 cards: four drawn at **70 / 24 / 5 / 1 %**, the fifth at **24 / 5 / 1** so it is rare or better |
+| Boosters | one every **10 minutes**, at most **5** in the bank — derived from a timestamp, never a cron job |
+| Duplicates | kept and counted; a pack never filters out what you own |
+| The catalogue | 280 cards — **140 common, 84 rare, 42 ultra-rare, 14 legendary** |
+| The showcase | 9 slots, scored **1 / 3 / 10 / 30** by rarity, **270** at most |
+
+> The booster interval is a setting (`PACK_INTERVAL_MS`). `api/.env.example`
+> ships **30 seconds** so you are not waiting around while you work; the
+> default in code is the real ten minutes.
+
+## Try it
+
+[**`release/`**](release/) holds an installable APK and the three commands that
+go with it. It expects the backend on the same machine — the rest of this file
+is how to get that running.
+
+## What is in this repository
+
+- **[`android/`](android/README.md)** — the app: Kotlin, Jetpack Compose, MVVM
+- **[`api/`](api/README.md)** — the REST API: TypeScript, Hono, Kysely, 12 endpoints
+- **[`database/`](database/)** — PostgreSQL: 8 tables, and the seed CSV that fills them
+- **[`scraping/`](scraping/)** and **[`scrapping/`](scrapping/)** — the Python that built and curates the card set
+- **[`release/`](release/)** — the APK
+- the **GitHub issues** hold the backlog: 8 epics, 60 tickets
 - the live API contract is served on `/docs` once the server is up
 
 ## Prerequisites
