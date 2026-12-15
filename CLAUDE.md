@@ -3,7 +3,8 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Hamstermind is a gacha card-collecting game. Cards are hamster memes by Instagram artist
-`@almarts27`, and rarity is derived from each post's real like count. Android (Kotlin/Compose)
+`@almarts27`, and rarity is a 50/30/15/5 % split of the catalogue, ranked by each post's
+like count once a login makes those counts reachable (see "`likes` is NULL" below). Android (Kotlin/Compose)
 + REST API (Hono/TypeScript/Kysely) + PostgreSQL. Course project for ADMD, Chung-Ang University.
 
 ## Commands

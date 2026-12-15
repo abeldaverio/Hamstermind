@@ -150,7 +150,7 @@ export const MOCK_TOTAL_CARDS = 280;
 
 /**
  * The per-rarity totals are the real distribution of the 280 committed cards
- * (145/86/39/10), not round numbers: they have to sum to MOCK_TOTAL_CARDS, and
+ * (140/84/42/14), not round numbers: they have to sum to MOCK_TOTAL_CARDS, and
  * `percent` has to equal owned/total. A test asserts both, because the last
  * drift here left `total: 280` next to a breakdown summing to 288.
  */
@@ -159,10 +159,10 @@ export const MOCK_COMPLETION = {
   total: MOCK_TOTAL_CARDS,
   percent: 42.9,
   by_rarity: {
-    common: { owned: 78, total: 145 },
-    rare: { owned: 30, total: 86 },
-    'ultra-rare': { owned: 10, total: 39 },
-    legendary: { owned: 2, total: 10 },
+    common: { owned: 78, total: 140 },
+    rare: { owned: 30, total: 84 },
+    'ultra-rare': { owned: 10, total: 42 },
+    legendary: { owned: 2, total: 14 },
   },
 };
 

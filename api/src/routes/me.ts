@@ -18,10 +18,10 @@ const ME_EXAMPLE = {
     // parts do not add up to the whole produces a "why is my percentage wrong"
     // bug that looks like a backend fault.
     by_rarity: {
-      common: { owned: 78, total: 145 },
-      rare: { owned: 30, total: 86 },
-      'ultra-rare': { owned: 10, total: 39 },
-      legendary: { owned: 2, total: 10 },
+      common: { owned: 78, total: 140 },
+      rare: { owned: 30, total: 84 },
+      'ultra-rare': { owned: 10, total: 42 },
+      legendary: { owned: 2, total: 14 },
     },
   },
 };

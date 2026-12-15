@@ -67,16 +67,15 @@ const SEED = 20_261_205;
 /**
  * How many distinct cards the demo account owns per rarity.
  *
- * The real catalogue is 280 cards — 145 common, 86 rare, 39 ultra-rare, 10
- * legendary. (Issue 8.1 says 288 and "legendary 8/14"; those are the figures
- * from before the 8 rejected posts and before one-card-per-post, and they are
- * stale everywhere they appear. 288 is the number of Instagram posts.)
+ * The real catalogue is 280 cards — 140 common, 84 rare, 42 ultra-rare, 14
+ * legendary, the 50/30/15/5 % split of issue 1.2. (Issue 8.1 says 288 cards;
+ * that is the number of Instagram posts, 8 of which were rejected by hand.)
  *
  * 120 + 70 + 28 + 6 = 224 of 280 = exactly 80.0 %.
  *
  * The gaps widen with rarity on purpose: a demo account at 100 % legendary has
  * nothing left to show on the completion screen, and the per-rarity bars all
- * look the same. Legendary at 6/10 keeps the progression visible.
+ * look the same. Legendary at 6/14 keeps the progression visible.
  */
 const OWNED: Readonly<Record<Rarity, number>> = {
   common: 120,
